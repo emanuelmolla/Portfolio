@@ -80,7 +80,14 @@ function Diagrams({ images }: { images: Media[] }) {
       <h2>A closer look</h2>
       <ol className="chess-diagrams">
         {unique.map((media, i) => (
-          <li className="chess-diagram" key={`${media.url}-${i}`}>
+          <li
+            className={
+              media.height > media.width
+                ? 'chess-diagram chess-diagram-portrait'
+                : 'chess-diagram'
+            }
+            key={`${media.url}-${i}`}
+          >
             <figure>
               <span className="chess-diagram-number" aria-hidden>
                 {i + 1}
@@ -90,7 +97,11 @@ function Diagrams({ images }: { images: Media[] }) {
                 alt={media.alt}
                 width={media.width}
                 height={media.height}
-                sizes="(min-width: 1000px) 440px, 90vw"
+                sizes={
+                  media.height > media.width
+                    ? '(min-width: 700px) 304px, 80vw'
+                    : '(min-width: 1000px) 440px, 90vw'
+                }
                 placeholder={media.blurDataURL ? 'blur' : 'empty'}
                 blurDataURL={media.blurDataURL ?? undefined}
               />

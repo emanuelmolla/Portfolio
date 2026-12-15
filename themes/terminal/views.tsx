@@ -78,7 +78,14 @@ function Screenshots({ images, slug }: { images: Media[]; slug: string }) {
           .join('\n')}
       </pre>
       {unique.map((media) => (
-        <figure key={media.url} className="terminal-shot">
+        <figure
+          key={media.url}
+          className={
+            media.height > media.width
+              ? 'terminal-shot terminal-shot-portrait'
+              : 'terminal-shot'
+          }
+        >
           <p className="terminal-echo">
             <span aria-hidden>$ </span>open {fileName(media.url)}
           </p>
@@ -88,7 +95,11 @@ function Screenshots({ images, slug }: { images: Media[]; slug: string }) {
               alt={media.alt}
               width={media.width}
               height={media.height}
-              sizes="(min-width: 60rem) 48rem, 100vw"
+              sizes={
+                media.height > media.width
+                  ? '(min-width: 40rem) 20rem, 70vw'
+                  : '(min-width: 60rem) 48rem, 100vw'
+              }
               placeholder={media.blurDataURL ? 'blur' : 'empty'}
               blurDataURL={media.blurDataURL ?? undefined}
               loading="lazy"

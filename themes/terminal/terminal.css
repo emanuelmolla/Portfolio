@@ -239,3 +239,8 @@ html[data-scheme='light'] .terminal-shell {
   margin-top: 0.5rem;
   font-size: 0.875rem;
 }
+/* A phone screenshot printed at terminal width would be two screens tall. The
+   output stays the width the image actually is. */
+.terminal-shot-portrait img {
+  max-width: 20rem;
+}

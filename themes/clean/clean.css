@@ -225,12 +225,20 @@ html[data-theme='clean'][data-scheme='dark'] {
    where a tilted image just loses width it cannot spare. */
 .clean-shell .clean-plate-stack {
   display: flex;
-  flex-direction: column;
-  gap: 2.75rem;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 2.5rem 1.5rem;
   padding-block: 0.5rem 1rem;
 }
 .clean-shell .clean-plate {
   transform-origin: center;
+  /* A browser screenshot wants the full column. */
+  flex: 1 1 100%;
+}
+.clean-shell .clean-plate-portrait {
+  /* A phone screenshot does not. Narrow and fanned across the row. */
+  flex: 0 1 17rem;
+  max-width: 17rem;
 }
 .clean-shell .clean-plate img {
   display: block;

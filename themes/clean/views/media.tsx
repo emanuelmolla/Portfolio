@@ -84,17 +84,25 @@ const NUDGES = [
 function Plate({ media, index }: { media: Media; index: number }) {
   const tilt = TILTS[index % TILTS.length]
   const nudge = NUDGES[index % NUDGES.length]
+  /* A phone screenshot blown up to the width of a browser screenshot is the
+     single ugliest thing a gallery can do, and it is what happens by default.
+     Portrait plates take a narrow column and fan across the row instead. */
+  const portrait = media.height > media.width
 
   return (
     <figure
-      className={`clean-plate ${tilt} ${nudge} transition-transform duration-300 ease-out hover:rotate-0 focus-within:rotate-0 motion-reduce:transition-none`}
+      className={`clean-plate ${portrait ? 'clean-plate-portrait' : ''} ${tilt} ${nudge} transition-transform duration-300 ease-out hover:rotate-0 focus-within:rotate-0 motion-reduce:transition-none`}
     >
       <Image
         src={media.url}
         alt={media.alt}
         width={media.width}
         height={media.height}
-        sizes="(min-width: 1024px) 860px, calc(100vw - 48px)"
+        sizes={
+          portrait
+            ? '(min-width: 640px) 272px, 60vw'
+            : '(min-width: 1024px) 860px, calc(100vw - 48px)'
+        }
         placeholder={media.blurDataURL ? 'blur' : 'empty'}
         blurDataURL={media.blurDataURL ?? undefined}
       />

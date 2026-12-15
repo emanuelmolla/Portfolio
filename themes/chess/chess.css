@@ -1413,6 +1413,11 @@ html[data-theme='chess'][data-scheme='dark'] {
   height: auto;
   border: 1px solid var(--rule);
 }
+/* A diagram of a phone screen is a tall thin plate, not a column-wide one.
+   The grid column stays, the plate inside it does not fill it. */
+.chess-diagram-portrait figure {
+  max-width: 19rem;
+}
 .chess-diagram-number {
   position: absolute;
   top: -1px;
