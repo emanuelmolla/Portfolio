@@ -10,11 +10,12 @@ import { ImageFields, type ImageValue } from '@/components/admin/ImageFields'
 import { GalleryRows, type GalleryItem } from '@/components/admin/GalleryRows'
 import { PreviewLink } from '@/components/admin/PreviewLink'
 import { LinkRows, type LinkRow } from '@/components/admin/LinkRows'
+import { TechPicker, type TechOption } from '@/components/admin/TechPicker'
 import {
   Area,
   Check,
+  Collapse,
   Fieldset,
-  MultiSelect,
   Num,
   Row,
   Select,
@@ -23,6 +24,23 @@ import {
 } from '@/components/admin/fields'
 import { SeoFieldset } from '../../posts/[id]/PostForm'
 import { saveWork, deleteWork } from '../actions'
+
+/**
+ * The full project editor.
+ *
+ * It is ordered by how often a field is touched, not by how the table is laid
+ * out. Title, summary, the two URLs, the images and the tech are what every
+ * project needs; dates, publishing and SEO have defaults that are right most of
+ * the time and sit in closed groups. A closed group still posts its inputs (see
+ * Collapse), so this is about attention, not about what gets saved.
+ *
+ * KIND. The enum has five variants and every row in the database is `software`.
+ * Rather than make the kind the second question on the screen, software is
+ * assumed and the switch lives at the bottom behind a disclosure. The cost of
+ * that choice is one extra click on the day he adds a photo essay; the benefit is
+ * that the other hundred times, the form does not open by asking a question with
+ * a foregone answer.
+ */
 
 export interface WorkFormValues {
   _id?: string
@@ -76,7 +94,7 @@ export function WorkForm({
   statuses: readonly string[]
   precisions: readonly string[]
   linkKinds: readonly string[]
-  techOptions: { _id: string; name: string; category: string }[]
+  techOptions: TechOption[]
   postOptions: { _id: string; title: string }[]
 }) {
   const isNew = !values._id
@@ -118,24 +136,13 @@ export function WorkForm({
           <input type="hidden" name="id" value={values._id ?? ''} />
 
           <Fieldset legend="Project">
-            <Row>
-              <Text
-                label="Title"
-                name="title"
-                required
-                defaultValue={values.title}
-                error={err('title')}
-              />
-              <Select
-                label="Kind"
-                name="kind"
-                options={enumOptions(kinds)}
-                defaultValue={kind}
-                onChange={setKind}
-                error={err('kind')}
-                hint="Decides which extra fields apply below."
-              />
-            </Row>
+            <Text
+              label="Title"
+              name="title"
+              required
+              defaultValue={values.title}
+              error={err('title')}
+            />
 
             <SlugField
               sourceId="title"
@@ -156,8 +163,61 @@ export function WorkForm({
             />
           </Fieldset>
 
-          <Fieldset
+          {kind === 'software' && (
+            <Fieldset
+              legend="Where it lives"
+              hint="These two are what a reader clicks. A link that 404s is worse than no link, so leave one blank rather than pointing it at something dead."
+            >
+              <Row>
+                <Text
+                  label="Repository URL"
+                  name="details.repoUrl"
+                  type="url"
+                  defaultValue={detail('repoUrl')}
+                  hint="Blank for a private repository."
+                />
+                <Text
+                  label="Live URL"
+                  name="details.liveUrl"
+                  type="url"
+                  defaultValue={detail('liveUrl')}
+                />
+              </Row>
+            </Fieldset>
+          )}
+
+          <Fieldset legend="Cover image">
+            <ImageFields
+              prefix="coverImage"
+              value={values.coverImage}
+              err={err}
+              legendHint="The one image on the card and at the top of the page. Its size and blurred placeholder come with the upload."
+            />
+          </Fieldset>
+
+          <Fieldset legend="Screenshots">
+            <GalleryRows defaultValue={values.gallery} />
+          </Fieldset>
+
+          <Fieldset legend="Technologies">
+            <TechPicker
+              options={techOptions}
+              defaultValue={values.techRefs}
+              error={err('techRefs')}
+            />
+          </Fieldset>
+
+          <Fieldset legend="Links">
+            <LinkRows
+              kinds={linkKinds}
+              defaultValue={values.links}
+              hint="Anything beyond the repository and the live site: a demo video, a write-up, a pull request worth reading."
+            />
+          </Fieldset>
+
+          <Collapse
             legend="Problem and outcome"
+            summary={values.problem || values.outcome ? 'written' : 'empty'}
             hint="Both optional, and both are the fields most portfolios skip. An empty outcome is fine; an invented number is not."
           >
             <Area
@@ -176,92 +236,50 @@ export function WorkForm({
               error={err('outcome')}
               hint="What changed. Only what you can point at."
             />
-          </Fieldset>
+          </Collapse>
 
-          <MarkdownEditor
-            name="body"
-            label="Case study"
-            defaultValue={values.body}
-            error={err('body')}
-            hint="The long version. Optional, and worth writing for the two or three projects that carry the portfolio."
-          />
+          <Collapse
+            legend="Case study"
+            summary={values.body ? `${values.body.length} characters` : 'empty'}
+            hint="The long version. Worth writing for the two or three projects that carry the portfolio, and not for the rest."
+          >
+            <MarkdownEditor
+              name="body"
+              label="Body"
+              defaultValue={values.body}
+              error={err('body')}
+            />
+          </Collapse>
 
-          <Fieldset legend={`${kind} details`}>
-            {kind === 'software' && (
-              <>
-                <Text
-                  label="Stack"
-                  name="details.stack"
-                  defaultValue={detailList('stack')}
-                  hint="Comma separated. Free text, separate from the tech records below."
-                />
-                <Row>
-                  <Text
-                    label="Repository URL"
-                    name="details.repoUrl"
-                    type="url"
-                    defaultValue={detail('repoUrl')}
-                  />
-                  <Text
-                    label="Live URL"
-                    name="details.liveUrl"
-                    type="url"
-                    defaultValue={detail('liveUrl')}
-                  />
-                </Row>
-                <Area
-                  label="Architecture notes"
-                  name="details.architectureNotes"
-                  rows={3}
-                  defaultValue={detail('architectureNotes')}
-                  hint="How it is put together and why. The part a repository link does not communicate."
-                />
-              </>
-            )}
-
-            {kind === 'writing' && (
-              <Row cols={3}>
-                <Text label="Outlet" name="details.outlet" defaultValue={detail('outlet')} />
-                <Text
-                  label="Published in"
-                  name="details.publishedIn"
-                  defaultValue={detail('publishedIn')}
-                />
-                <Num
-                  label="Word count"
-                  name="details.wordCount"
-                  defaultValue={detail('wordCount')}
-                />
-              </Row>
-            )}
-
-            {kind === 'photo' && (
+          {kind === 'software' && (
+            <Collapse
+              legend="How it is built"
+              summary={detailList('stack') || detail('architectureNotes') ? 'written' : 'empty'}
+            >
               <Text
-                label="Locations"
-                name="details.locationsShot"
-                defaultValue={detailList('locationsShot')}
-                hint="Comma separated."
+                label="Stack"
+                name="details.stack"
+                defaultValue={detailList('stack')}
+                hint="Comma separated, free text. Separate from the tech records above, which are the ones that link across projects."
               />
-            )}
-
-            {kind === 'chess' && (
-              <p className="a-hint">
-                Game and event references need collections that do not exist yet. Nothing to fill in
-                here until the chess theme is built.
-              </p>
-            )}
-
-            {kind === 'other' && (
-              <Text
-                label="Medium"
-                name="details.medium"
-                defaultValue={detail('medium')}
-                hint="Free text. A real medium reads like a sentence, not an enum."
+              <Area
+                label="Architecture notes"
+                name="details.architectureNotes"
+                rows={3}
+                defaultValue={detail('architectureNotes')}
+                hint="How it is put together and why. The part a repository link does not communicate."
               />
-            )}
-          </Fieldset>
+            </Collapse>
+          )}
 
-          <Fieldset legend="Credit and dates">
+          <Collapse
+            legend="Credit and dates"
+            summary={[
+              values.role || 'no role',
+              values.startDate || 'no start date',
+              values.lifecycle,
+            ].join(' · ')}
+          >
             <Row cols={3}>
               <Text label="Role" name="role" defaultValue={values.role} error={err('role')} />
               <Num
@@ -330,9 +348,17 @@ export function WorkForm({
                 hint="Replaces the formatted date entirely, for the odd case the fields cannot express."
               />
             </Row>
-          </Fieldset>
+          </Collapse>
 
-          <Fieldset legend="Publishing">
+          <Collapse
+            legend="Publishing"
+            open={!isNew && values.status === 'draft'}
+            summary={[
+              values.status,
+              values.featuredOrder === null ? 'not pinned' : `pinned ${values.featuredOrder}`,
+              values.tags.length ? `${values.tags.length} tags` : 'no tags',
+            ].join(' · ')}
+          >
             <Row cols={3}>
               <Select
                 label="Status"
@@ -348,6 +374,7 @@ export function WorkForm({
                 mono
                 defaultValue={values.publishedAt}
                 error={err('publishedAt')}
+                hint="Filled in on first publish if left blank."
               />
               <Num
                 label="Featured order"
@@ -376,46 +403,74 @@ export function WorkForm({
                 error={err('relatedPostRef')}
               />
             </Row>
-
-            <MultiSelect
-              label="Technologies"
-              name="techRefs"
-              options={techOptions.map((item) => ({
-                value: item._id,
-                label: `${item.name} · ${item.category}`,
-              }))}
-              defaultValue={values.techRefs}
-              error={err('techRefs')}
-              hint={
-                techOptions.length === 0
-                  ? 'No tech records yet. Add them under Tech first.'
-                  : 'Ctrl or Cmd to select several.'
-              }
-            />
-          </Fieldset>
-
-          <Fieldset legend="Links">
-            <LinkRows
-              kinds={linkKinds}
-              defaultValue={values.links}
-              hint="Repository, live site, demo video, write-up. The ones a reader will actually click."
-            />
-          </Fieldset>
-
-          <Fieldset legend="Cover image">
-            <ImageFields
-              prefix="coverImage"
-              value={values.coverImage}
-              err={err}
-              legendHint="Optional. The size fills itself in once a URL is entered; it is required because the page has to reserve the space before the image arrives."
-            />
-          </Fieldset>
-
-          <Fieldset legend="Screenshots">
-            <GalleryRows defaultValue={values.gallery} />
-          </Fieldset>
+          </Collapse>
 
           <SeoFieldset values={values.seo} err={err} />
+
+          {/*
+            The kind switch, last and closed.
+
+            Everything on the portfolio is software. Opening with a five-way
+            choice whose answer is the same every time is a question asked for the
+            schema's benefit rather than the editor's, so it sits here, open only
+            when the record is already something else.
+          */}
+          <Collapse
+            legend="Not a software project"
+            open={kind !== 'software'}
+            summary={kind}
+            hint="The kind decides which extra fields apply. Changing it discards the details belonging to the old kind, because only one shape is valid at a time."
+          >
+            <Select
+              label="Kind"
+              name="kind"
+              options={enumOptions(kinds)}
+              defaultValue={kind}
+              onChange={setKind}
+              error={err('kind')}
+            />
+
+            {kind === 'writing' && (
+              <Row cols={3}>
+                <Text label="Outlet" name="details.outlet" defaultValue={detail('outlet')} />
+                <Text
+                  label="Published in"
+                  name="details.publishedIn"
+                  defaultValue={detail('publishedIn')}
+                />
+                <Num
+                  label="Word count"
+                  name="details.wordCount"
+                  defaultValue={detail('wordCount')}
+                />
+              </Row>
+            )}
+
+            {kind === 'photo' && (
+              <Text
+                label="Locations"
+                name="details.locationsShot"
+                defaultValue={detailList('locationsShot')}
+                hint="Comma separated."
+              />
+            )}
+
+            {kind === 'chess' && (
+              <p className="a-hint">
+                Game and event references need tables that do not exist yet. Nothing to fill in here
+                until the chess theme is built.
+              </p>
+            )}
+
+            {kind === 'other' && (
+              <Text
+                label="Medium"
+                name="details.medium"
+                defaultValue={detail('medium')}
+                hint="Free text. A real medium reads like a sentence, not an enum."
+              />
+            )}
+          </Collapse>
         </>
       )}
     </FormShell>
