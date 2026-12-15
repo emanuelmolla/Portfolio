@@ -1,10 +1,13 @@
 'use server'
 
 import { redirect } from 'next/navigation'
-import { ExperienceModel, zExperience } from '@/lib/models'
+import { eq } from 'drizzle-orm'
+import { db } from '@/lib/db'
+import { experience, zExperienceInsert } from '@/lib/schema'
+import { isUuid, readExperience } from '@/lib/admin/read'
 import { TAGS } from '@/lib/content/_util'
 import {
-  day,
+  dayString,
   flag,
   int,
   lines,
@@ -14,7 +17,15 @@ import {
   text,
   zodFieldErrors,
 } from '@/lib/admin/form'
-import { guard, revalidate, saved, slugify, writeError, type ActionState } from '@/lib/admin/mutations'
+import {
+  guard,
+  revalidate,
+  saved,
+  setTechRefs,
+  slugify,
+  writeError,
+  type ActionState,
+} from '@/lib/admin/mutations'
 
 /**
  * Work history, education, awards.
@@ -33,14 +44,14 @@ export async function saveExperience(
 
   const id = String(formData.get('id') ?? '').trim()
 
-  const existing = id ? await ExperienceModel.findById(id) : null
+  const existing = id ? await readExperience(id) : null
   if (id && !existing) return { ok: false, error: 'That entry no longer exists.' }
 
   const org = text(formData, 'org')
   const role = text(formData, 'role')
   const current = flag(formData, 'current')
 
-  const parsed = zExperience.safeParse({
+  const parsed = zExperienceInsert.safeParse({
     // Derived rather than entered. It identifies the row and nothing links to it,
     // so asking for one would be a required field with no reader.
     slug: text(formData, 'slug') || slugify(`${org}-${role}`),
@@ -53,16 +64,15 @@ export async function saveExperience(
     employmentType: optText(formData, 'employmentType'),
     url: optText(formData, 'url'),
 
-    startDate: day(formData, 'startDate'),
+    startDate: dayString(formData, 'startDate'),
     // An ongoing role has no end date. Storing one anyway and relying on
     // `current` to hide it means two fields disagreeing about the same fact.
-    endDate: current ? null : day(formData, 'endDate'),
+    endDate: current ? null : dayString(formData, 'endDate'),
     current,
 
     summary: optText(formData, 'summary'),
     highlights: lines(formData, 'highlights'),
 
-    techRefs: many(formData, 'techRefs'),
     links: rows(
       formData,
       { kind: 'link.kind', label: 'link.label', url: 'link.url' },
@@ -78,12 +88,24 @@ export async function saveExperience(
   let created: string | null = null
 
   try {
-    const doc = existing ?? new ExperienceModel({})
-    Object.assign(doc, parsed.data)
-    await doc.save()
+    const database = await db()
+    let savedId = existing?.id ?? null
 
-    revalidate(TAGS.experience)
-    if (!id) created = String(doc._id)
+    if (existing) {
+      await database.update(experience).set(parsed.data).where(eq(experience.id, existing.id))
+    } else {
+      const [row] = await database
+        .insert(experience)
+        .values(parsed.data)
+        .returning({ id: experience.id })
+      savedId = row!.id
+      created = row!.id
+    }
+
+    // A join table now, written in the order the picker shows them.
+    await setTechRefs('experience', savedId!, many(formData, 'techRefs'))
+
+    revalidate(TAGS.experience, TAGS.tech)
   } catch (err) {
     return writeError(err)
   }
@@ -98,7 +120,7 @@ export async function deleteExperience(formData: FormData): Promise<void> {
   if (blocked) throw new Error(blocked.error ?? 'Not allowed')
 
   const id = String(formData.get('id') ?? '')
-  if (id) await ExperienceModel.deleteOne({ _id: id })
+  if (isUuid(id)) await (await db()).delete(experience).where(eq(experience.id, id))
 
   revalidate(TAGS.experience)
   redirect('/admin/experience')

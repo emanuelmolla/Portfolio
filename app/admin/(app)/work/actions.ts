@@ -1,12 +1,16 @@
 'use server'
 
 import { redirect } from 'next/navigation'
-import { WorkModel, zWork } from '@/lib/models'
+import { eq } from 'drizzle-orm'
+import { db } from '@/lib/db'
+import { work, zWorkInsert } from '@/lib/schema'
+import { isUuid, readWork } from '@/lib/admin/read'
 import { slugify } from '@/lib/slug'
 import { TAGS } from '@/lib/content/_util'
 import {
   body,
   day,
+  dayString,
   flag,
   many,
   optInt,
@@ -24,6 +28,7 @@ import {
   resolvePublishedAt,
   revalidate,
   saved,
+  setTechRefs,
   trackSlugChange,
   writeError,
   type ActionState,
@@ -131,10 +136,10 @@ export async function saveWork(_prev: ActionState, formData: FormData): Promise<
   const kind = text(formData, 'kind')
   const status = text(formData, 'status')
 
-  const existing = id ? await WorkModel.findById(id) : null
+  const existing = id ? await readWork(id) : null
   if (id && !existing) return { ok: false, error: 'That project no longer exists.' }
 
-  const parsed = zWork.safeParse({
+  const parsed = zWorkInsert.safeParse({
     slug: text(formData, 'slug'),
     kind,
     title: text(formData, 'title'),
@@ -148,8 +153,8 @@ export async function saveWork(_prev: ActionState, formData: FormData): Promise<
     isGroup: flag(formData, 'isGroup'),
     teamSize: optInt(formData, 'teamSize'),
 
-    startDate: day(formData, 'startDate'),
-    endDate: day(formData, 'endDate'),
+    startDate: dayString(formData, 'startDate'),
+    endDate: dayString(formData, 'endDate'),
     datePrecision: text(formData, 'datePrecision') || 'month',
     circa: flag(formData, 'circa'),
     dateOverride: optText(formData, 'dateOverride'),
@@ -159,7 +164,6 @@ export async function saveWork(_prev: ActionState, formData: FormData): Promise<
     publishedAt: resolvePublishedAt(status, day(formData, 'publishedAt'), existing?.publishedAt),
     featuredOrder: optInt(formData, 'featuredOrder'),
 
-    techRefs: many(formData, 'techRefs'),
     tags: tokens(formData, 'tags'),
 
     links: rows(
@@ -172,8 +176,7 @@ export async function saveWork(_prev: ActionState, formData: FormData): Promise<
 
     gallery: galleryFrom(formData),
 
-    mediaRefs: [],
-    relatedPostRef: optText(formData, 'relatedPostRef'),
+    relatedPostId: optText(formData, 'relatedPostRef'),
 
     details: parseDetails(formData, kind),
     seo: parseSeo(formData),
@@ -190,14 +193,24 @@ export async function saveWork(_prev: ActionState, formData: FormData): Promise<
       '/work'
     )
 
-    const doc = existing ?? new WorkModel({})
-    Object.assign(doc, parsed.data, { previousSlugs })
-    await doc.save()
+    const database = await db()
+    const values = { ...parsed.data, previousSlugs }
+    let savedId = existing?.id ?? null
+
+    if (existing) {
+      await database.update(work).set(values).where(eq(work.id, existing.id))
+    } else {
+      const [row] = await database.insert(work).values(values).returning({ id: work.id })
+      savedId = row!.id
+      created = row!.id
+    }
+
+    // A join table now, written in the order the picker shows them.
+    await setTechRefs('work', savedId!, many(formData, 'techRefs'))
 
     // The tech tag too: a project gaining or losing a technology changes what a
     // tech-filtered view returns, and that view is cached under its own tag.
     revalidate(TAGS.work, TAGS.tech)
-    if (!id) created = String(doc._id)
   } catch (err) {
     return writeError(err)
   }
@@ -240,7 +253,7 @@ export async function createWork(_prev: ActionState, formData: FormData): Promis
   const status = publish ? 'published' : 'draft'
 
   const title = text(formData, 'title')
-  const parsed = zWork.safeParse({
+  const parsed = zWorkInsert.safeParse({
     slug: text(formData, 'slug') || slugify(title),
     kind: 'software',
     title,
@@ -265,15 +278,13 @@ export async function createWork(_prev: ActionState, formData: FormData): Promis
     publishedAt: resolvePublishedAt(status, null, null),
     featuredOrder: null,
 
-    techRefs: many(formData, 'techRefs'),
     tags: [],
     links: [],
 
     coverImage: cover.value,
     gallery: galleryFrom(formData),
 
-    mediaRefs: [],
-    relatedPostRef: null,
+    relatedPostId: null,
 
     details: {
       kind: 'software',
@@ -290,10 +301,13 @@ export async function createWork(_prev: ActionState, formData: FormData): Promis
   let created: string
 
   try {
-    const doc = new WorkModel({})
-    Object.assign(doc, parsed.data, { previousSlugs: [] })
-    await doc.save()
-    created = String(doc._id)
+    const [row] = await (await db())
+      .insert(work)
+      .values({ ...parsed.data, previousSlugs: [] })
+      .returning({ id: work.id })
+    created = row!.id
+
+    await setTechRefs('work', created, many(formData, 'techRefs'))
 
     revalidate(TAGS.work, TAGS.tech)
   } catch (err) {
@@ -311,7 +325,7 @@ export async function deleteWork(formData: FormData): Promise<void> {
   if (blocked) throw new Error(blocked.error ?? 'Not allowed')
 
   const id = String(formData.get('id') ?? '')
-  if (id) await WorkModel.deleteOne({ _id: id })
+  if (isUuid(id)) await (await db()).delete(work).where(eq(work.id, id))
 
   revalidate(TAGS.work)
   redirect('/admin/work')
@@ -322,12 +336,14 @@ export async function toggleWorkStatus(formData: FormData): Promise<void> {
   if (blocked) throw new Error(blocked.error ?? 'Not allowed')
 
   const id = String(formData.get('id') ?? '')
-  const doc = id ? await WorkModel.findById(id) : null
-  if (!doc) return
+  const existing = id ? await readWork(id) : null
+  if (!existing) return
 
-  doc.status = doc.status === 'published' ? 'draft' : 'published'
-  if (doc.status === 'published' && !doc.publishedAt) doc.publishedAt = new Date()
-  await doc.save()
+  const status = existing.status === 'published' ? 'draft' : 'published'
+  const publishedAt =
+    status === 'published' && !existing.publishedAt ? new Date() : existing.publishedAt
+
+  await (await db()).update(work).set({ status, publishedAt }).where(eq(work.id, existing.id))
 
   revalidate(TAGS.work)
 }
