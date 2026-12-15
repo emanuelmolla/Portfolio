@@ -9,21 +9,28 @@ const nextConfig: NextConfig = {
   },
   images: {
     /**
-     * Scoped to the one Cloudinary account rather than all of res.cloudinary.com.
+     * Scoped to the one R2 bucket's public hostname, not a wildcard.
      * remotePatterns is an allow-list for the image optimiser, and the optimiser
      * will fetch and re-serve anything it matches; a wildcard host turns it into
      * an open proxy someone else can push traffic through.
+     *
+     * res.cloudinary.com stays allow-listed, scoped to the v1 account, because
+     * seven images in lib/content/_seed.ts are still served from there. It can be
+     * dropped once those are re-uploaded to R2.
      */
     remotePatterns: [
+      ...(process.env.R2_PUBLIC_BASE_URL
+        ? [
+            {
+              protocol: 'https' as const,
+              hostname: new URL(process.env.R2_PUBLIC_BASE_URL).hostname,
+              pathname: '/portfolio/**',
+            },
+          ]
+        : []),
       {
-        protocol: 'https',
+        protocol: 'https' as const,
         hostname: 'res.cloudinary.com',
-        // Scoped to the configured account rather than all of res.cloudinary.com.
-        // remotePatterns is an allow-list for the image optimiser and the
-        // optimiser will fetch and re-serve anything it matches, so a wildcard
-        // host turns it into an open proxy someone else can push traffic through.
-        // Falls back to the v1 account so the migrated images keep working before
-        // CLOUDINARY_CLOUD_NAME is set.
         pathname: `/${process.env.CLOUDINARY_CLOUD_NAME ?? 'dbcdlkfty'}/**`,
       },
     ],

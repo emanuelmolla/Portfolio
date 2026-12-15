@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -15,7 +16,14 @@ import { join } from 'node:path'
  */
 
 import { parseMedia, sanitizeBlur } from '../lib/admin/form'
-import { blurUrl } from '../lib/uploads'
+import {
+  blurPlaceholder,
+  contentTypeFor,
+  imageFormat,
+  imageSize,
+  objectKey,
+  publicUrl,
+} from '../lib/uploads'
 import { moveItem } from '../components/admin/RowList'
 
 /* --------------------------------------------------------- placeholders --- */
@@ -84,16 +92,76 @@ test('an image with no dimensions is still refused', () => {
   assert.match(parsed.error!['coverImage.width'], /pixel width and height/)
 })
 
-test('the blur transform is inserted into the delivery path, not appended', () => {
-  assert.equal(
-    blurUrl('https://res.cloudinary.com/demo/image/upload/v17/portfolio/shot.png'),
-    'https://res.cloudinary.com/demo/image/upload/w_16,c_scale,e_blur:400,q_40,f_jpg/v17/portfolio/shot.png'
-  )
+/* ---------------------------------------------------------- r2 uploads --- */
+
+test('the object key takes its extension from the sniffed format, not the name', () => {
+  // A JPEG misnamed .png must be stored as the JPEG it actually is, or R2 will
+  // serve it under the wrong content type forever.
+  assert.match(objectKey('shot.png', 'jpeg'), /^portfolio\/[0-9a-f-]{36}-shot\.jpeg$/)
 })
 
-test('a URL that is not a Cloudinary delivery URL gets no transform', () => {
-  assert.equal(blurUrl('/screenshots/local.png'), null)
-  assert.equal(blurUrl('https://example.com/a.png'), null)
+test('the object key slugifies a messy screenshot name and stays unique', () => {
+  const name = 'Screenshot 2026-12-15 at 09.41.22.png'
+  const a = objectKey(name, 'png')
+  const b = objectKey(name, 'png')
+
+  assert.match(a, /^portfolio\/[0-9a-f-]{36}-screenshot-2026-12-15-at-09-41-22\.png$/)
+  // Two uploads of the same filename must not collide.
+  assert.notEqual(a, b)
+})
+
+test('a very long name is truncated so the key stays a sane length', () => {
+  const key = objectKey('a'.repeat(200) + '.png', 'png')
+  const stem = key.split('-').pop()!.replace('.png', '')
+  assert.equal(stem.length, 48)
+})
+
+test('a name with nothing slugifiable still yields a usable key', () => {
+  assert.match(objectKey('...', 'webp'), /^portfolio\/[0-9a-f-]{36}\.webp$/)
+})
+
+test('the public URL joins without doubling or dropping the slash', () => {
+  const previous = process.env.R2_PUBLIC_BASE_URL
+  try {
+    process.env.R2_PUBLIC_BASE_URL = 'https://cdn.example.com/'
+    assert.equal(publicUrl('portfolio/a.png'), 'https://cdn.example.com/portfolio/a.png')
+    process.env.R2_PUBLIC_BASE_URL = 'https://cdn.example.com'
+    assert.equal(publicUrl('portfolio/a.png'), 'https://cdn.example.com/portfolio/a.png')
+  } finally {
+    if (previous === undefined) delete process.env.R2_PUBLIC_BASE_URL
+    else process.env.R2_PUBLIC_BASE_URL = previous
+  }
+})
+
+test('jpeg keeps its real media type rather than becoming image/jpg', () => {
+  assert.equal(contentTypeFor('jpeg'), 'image/jpeg')
+  assert.equal(contentTypeFor('webp'), 'image/webp')
+})
+
+test('dimensions and the blur are read from real image bytes', async () => {
+  // A real file from public/, because the whole point of moving off Cloudinary is
+  // that these two values are now derived here instead of returned by the store.
+  const bytes = new Uint8Array(
+    await readFile(new URL('../public/shots/vivid-africa/home.webp', import.meta.url))
+  )
+
+  assert.equal(imageFormat(bytes), 'webp')
+  assert.deepEqual(await imageSize(bytes), { width: 1440, height: 900 })
+
+  const blur = await blurPlaceholder(bytes)
+  assert.ok(blur, 'a real screenshot should produce a placeholder')
+  assert.match(blur!, /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/)
+  // Must stay small enough to inline in the HTML on every render.
+  assert.ok(blur!.length < 4096, `placeholder was ${blur!.length} characters`)
+})
+
+test('a file that is not an image produces no dimensions and no placeholder', async () => {
+  const notAnImage = new Uint8Array(Buffer.from('This is plainly not a PNG, whatever it is named.'))
+
+  assert.equal(imageFormat(notAnImage), null)
+  assert.equal(await imageSize(notAnImage), null)
+  // Never throws: a missing placeholder costs a plain box, not a failed upload.
+  assert.equal(await blurPlaceholder(notAnImage), null)
 })
 
 /* --------------------------------------------------------------- order --- */

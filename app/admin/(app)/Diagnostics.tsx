@@ -1,7 +1,7 @@
 import { adminEmails, configuredProviders } from '@/auth'
 import { hasDatabase } from '@/lib/content/_util'
 import { emailConfigured, notificationRecipient } from '@/lib/email'
-import { uploadsConfigured, cloudName } from '@/lib/uploads'
+import { uploadsConfigured, storageLabel } from '@/lib/uploads'
 import { readResumeMeta } from '@/lib/admin/read'
 import { TestEmailButton } from './TestEmailButton'
 
@@ -48,8 +48,8 @@ export async function Diagnostics() {
       label: 'Image uploads',
       ok: uploadsConfigured(),
       detail: uploadsConfigured()
-        ? `Uploading to the Cloudinary account "${cloudName()}".`
-        : 'No CLOUDINARY_* keys. The image fields still accept a pasted URL, but nothing can be uploaded from here.',
+        ? `Uploading to the Cloudflare R2 bucket "${storageLabel()}".`
+        : 'No R2_* keys. The image fields still accept a pasted URL, but nothing can be uploaded from here.',
     },
     {
       label: 'Resume',

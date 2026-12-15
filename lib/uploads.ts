@@ -1,22 +1,39 @@
-import { createHash } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
+import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import sharp from 'sharp'
 
 /**
- * Image uploads.
+ * Image uploads, stored in Cloudflare R2.
  *
  * ONE seam. Everything above this file asks for `uploadImage(file)` and gets back
- * a url plus real dimensions; nothing above it knows who stores the bytes. That
- * matters because the host is genuinely undecided: Cloudinary today because the
- * existing images are already there and its response carries width and height,
- * Cloudflare R2 plausibly later since the study tool and the Vivid sites already
- * live on Cloudflare. Swapping means writing a second `upload*` function here and
- * changing one call, because Media.url is only ever a string and the schema has
- * no opinion about who serves it.
+ * a url plus real dimensions; nothing above it knows who stores the bytes, because
+ * Media.url is only ever a string and the schema has no opinion about who serves it.
  *
- * WHY SIGNED AND NOT AN UNSIGNED PRESET. Every tutorial reaches for an unsigned
- * upload preset because it needs no backend. It also means the preset name sits
- * in the page source, and anyone who reads it can upload into the account for as
- * long as it exists. The signature is computed here, on the server, from a secret
- * that never reaches the browser, and the route that calls this is admin-gated.
+ * WHY R2 AND NOT CLOUDINARY (changed 2026-12-15). The deciding argument is egress.
+ * Cloudinary's free tier spends one credit budget on bandwidth and transformations
+ * together, and the entire point of this rewrite is to be crawled hard by search
+ * engines, link-preview bots and AI crawlers. That is exactly the traffic shape
+ * that eats a bandwidth budget, and R2 does not charge for egress at all. The
+ * domain living on Cloudflare is what makes the bucket servable under a subdomain
+ * in the first place.
+ *
+ * WHAT THAT COSTS US. R2 is object storage and nothing else: it will not resize,
+ * convert or blur anything. Cloudinary rendered the blur placeholder from a URL,
+ * so that work is now `sharp`, here, at upload time. The old comment in this file
+ * argued against sharp on the grounds that it adds a native dependency to a
+ * serverless function for one 600-byte thumbnail. That was true while a
+ * transformation service was already in the stack. It stops being an argument once
+ * the store cannot transform, and Next's own image optimiser pulls sharp in anyway.
+ *
+ * WHY THE BYTES STILL GO THROUGH THE SERVER. R2's native pattern is a presigned
+ * PUT straight from the browser, which would also lift the request-size ceiling
+ * described on MAX_IMAGE_BYTES. It is deliberately not used here: a presigned PUT
+ * lets the client write ANY bytes to that key, so the magic-byte check could only
+ * run after the object already existed, and validating-then-storing is the
+ * stronger property. The ceiling is not binding for screenshots either, since the
+ * ones in public/shots run 15KB to 96KB. If a genuinely large file ever needs
+ * uploading, presigning is the documented upgrade and it touches only this file
+ * and useUpload.ts.
  */
 
 export interface UploadResult {
@@ -40,6 +57,9 @@ export type Uploaded = { ok: true; image: UploadResult } | { ok: false; error: s
  * is rejected by the platform before this code runs and the editor would see a
  * generic network failure instead of a reason. Refusing it here, under that
  * ceiling, is the difference between a message and a mystery.
+ *
+ * This ceiling is a property of routing the bytes through the function, not of
+ * R2, which takes multi-gigabyte objects. See the presigning note above.
  */
 export const MAX_IMAGE_BYTES = 4 * 1024 * 1024
 
@@ -71,29 +91,64 @@ export function imageFormat(bytes: Uint8Array): string | null {
   return null
 }
 
+/** The content type R2 should serve the object back as. */
+export function contentTypeFor(format: string): string {
+  return `image/${format}`
+}
+
 export function uploadsConfigured(): boolean {
   return Boolean(
-    process.env.CLOUDINARY_CLOUD_NAME &&
-      process.env.CLOUDINARY_API_KEY &&
-      process.env.CLOUDINARY_API_SECRET
+    process.env.R2_ACCOUNT_ID &&
+      process.env.R2_ACCESS_KEY_ID &&
+      process.env.R2_SECRET_ACCESS_KEY &&
+      process.env.R2_BUCKET &&
+      process.env.R2_PUBLIC_BASE_URL
   )
 }
 
-export function cloudName(): string {
-  return process.env.CLOUDINARY_CLOUD_NAME ?? ''
+/** Shown in the admin diagnostics panel, so it names the bucket, never the keys. */
+export function storageLabel(): string {
+  return process.env.R2_BUCKET ?? ''
 }
 
 /** Everything the site uploads goes here, so it is separable from v1's files. */
 const FOLDER = 'portfolio'
 
 /**
- * The blurred placeholder, generated at upload time.
+ * The object key.
  *
- * next/image's `placeholder="blur"` wants a data: URI of a tiny image. The
- * alternative implementations are worse here: a build-time plugin only sees
- * files in the repo, and `sharp` on the server adds a native dependency to a
- * serverless function for one 600-byte thumbnail. Cloudinary already has the
- * bytes and will render a transformed copy from a URL, so the work is one GET.
+ * A UUID, with the original filename kept only as a readable suffix. Two reasons:
+ * screenshots are routinely called `Screenshot 2026-12-15 at 09.41.22.png` and
+ * would collide or need escaping, and a guessable key in a public bucket lets
+ * someone enumerate what is stored.
+ *
+ * The extension comes from the sniffed format and never from the name, so a file
+ * called shot.png that is really a JPEG is stored and served as the JPEG it is.
+ */
+export function objectKey(originalName: string, format: string): string {
+  const stem = originalName
+    .replace(/\.[^.]+$/, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48)
+
+  const id = randomUUID()
+  return stem ? `${FOLDER}/${id}-${stem}.${format}` : `${FOLDER}/${id}.${format}`
+}
+
+/** Joins the public base and the key without doubling or dropping the slash. */
+export function publicUrl(key: string): string {
+  const base = (process.env.R2_PUBLIC_BASE_URL ?? '').replace(/\/+$/, '')
+  return `${base}/${key}`
+}
+
+/**
+ * The blurred placeholder, generated from the bytes we already hold.
+ *
+ * Cloudinary used to render this from a URL, which meant a network round-trip
+ * back out to the store in the middle of an upload request, with a timeout and a
+ * silent null on failure. Doing it in-process removes that failure mode.
  *
  * It is deliberately NOT a reason to fail an upload. A placeholder is a nicety;
  * losing a screenshot because its thumbnail did not render is not a trade worth
@@ -101,43 +156,73 @@ const FOLDER = 'portfolio'
  *
  * 16px wide: large enough to carry the colours, small enough that the data URI
  * stays under a kilobyte and can sit in the HTML without paying for itself twice.
+ * A real 1440x900 screenshot comes out around 300 bytes.
  */
-export function blurUrl(secureUrl: string): string | null {
-  const marker = '/image/upload/'
-  const at = secureUrl.indexOf(marker)
-  // Not a Cloudinary delivery URL: a path in public/, or whatever was pasted in.
-  // There is nothing to ask for a thumbnail from, so there is no placeholder.
-  if (at === -1) return null
-
-  return (
-    secureUrl.slice(0, at + marker.length) +
-    'w_16,c_scale,e_blur:400,q_40,f_jpg/' +
-    secureUrl.slice(at + marker.length)
-  )
-}
-
-export async function blurPlaceholder(secureUrl: string): Promise<string | null> {
-  const transformed = blurUrl(secureUrl)
-  if (!transformed) return null
-
+export async function blurPlaceholder(bytes: Uint8Array): Promise<string | null> {
   try {
-    const response = await fetch(transformed, { signal: AbortSignal.timeout(10_000) })
-    if (!response.ok) return null
+    const buf = await sharp(bytes).resize(16).blur(2).jpeg({ quality: 40 }).toBuffer()
 
-    const bytes = Buffer.from(await response.arrayBuffer())
     // A placeholder bigger than a couple of kilobytes is no longer a placeholder;
     // it is a second image shipped inline on every render.
-    if (bytes.byteLength === 0 || bytes.byteLength > 4096) return null
+    if (buf.byteLength === 0 || buf.byteLength > 4096) return null
 
-    return `data:image/jpeg;base64,${bytes.toString('base64')}`
+    return `data:image/jpeg;base64,${buf.toString('base64')}`
   } catch {
     return null
   }
 }
 
+/**
+ * Intrinsic dimensions, read off the file.
+ *
+ * Required, not optional: next/image cannot reserve space without them, and the
+ * resulting layout shift is a Core Web Vitals signal working directly against the
+ * ranking goal this rewrite exists to serve. Cloudinary returned these in its
+ * upload response; sharp reads them from the header, which is the same
+ * information from a source we control.
+ */
+export async function imageSize(
+  bytes: Uint8Array
+): Promise<{ width: number; height: number } | null> {
+  try {
+    const { width, height } = await sharp(bytes).metadata()
+    if (!width || !height) return null
+    return { width, height }
+  } catch {
+    return null
+  }
+}
+
+let client: S3Client | null = null
+
+/**
+ * One client per process, like the database pool and for the same reason: a
+ * serverless instance handles many invocations and rebuilding the signer on each
+ * one is waste. R2 ignores the region but the SDK requires one, and `auto` is
+ * what Cloudflare documents.
+ */
+function r2(): S3Client {
+  client ??= new S3Client({
+    region: 'auto',
+    /**
+     * R2_ENDPOINT overrides the derived endpoint, for pointing at a local
+     * S3-compatible server in development. Unset in production, where the
+     * account id is the only thing that should decide where bytes go.
+     */
+    endpoint:
+      process.env.R2_ENDPOINT || `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+    forcePathStyle: Boolean(process.env.R2_ENDPOINT),
+    credentials: {
+      accessKeyId: process.env.R2_ACCESS_KEY_ID as string,
+      secretAccessKey: process.env.R2_SECRET_ACCESS_KEY as string,
+    },
+  })
+  return client
+}
+
 export async function uploadImage(file: File): Promise<Uploaded> {
   if (!uploadsConfigured()) {
-    return { ok: false, error: 'Uploads are not configured. See CLOUDINARY_* in .env.example.' }
+    return { ok: false, error: 'Uploads are not configured. See R2_* in .env.example.' }
   }
 
   if (file.size > MAX_IMAGE_BYTES) {
@@ -154,71 +239,48 @@ export async function uploadImage(file: File): Promise<Uploaded> {
   if (!format) {
     return {
       ok: false,
-      error: 'That is not an image. The file does not begin like a PNG, JPEG, GIF, WebP or AVIF, whatever it is named.',
+      error:
+        'That is not an image. The file does not begin like a PNG, JPEG, GIF, WebP or AVIF, whatever it is named.',
     }
   }
 
-  /**
-   * Cloudinary's signature is a SHA-1 over the parameters that are being sent,
-   * sorted by key, joined as k=v&k=v, with the API secret appended. Only the
-   * params included in the string may be sent; adding one without signing it is
-   * rejected, which is the point.
-   */
-  const timestamp = Math.floor(Date.now() / 1000)
-  const signed: Record<string, string> = { folder: FOLDER, timestamp: String(timestamp) }
-  const toSign = Object.keys(signed)
-    .sort()
-    .map((k) => `${k}=${signed[k]}`)
-    .join('&')
-  const signature = createHash('sha1')
-    .update(toSign + process.env.CLOUDINARY_API_SECRET)
-    .digest('hex')
+  // Before the bytes are stored, not after. This is the reason the upload is
+  // proxied rather than presigned; see the note at the top of this file.
+  const size = await imageSize(bytes)
+  if (!size) {
+    return { ok: false, error: 'That image could not be read, so its dimensions are unknown.' }
+  }
 
-  const form = new FormData()
-  form.append('file', new Blob([bytes as unknown as BlobPart], { type: file.type || `image/${format}` }), file.name)
-  form.append('api_key', process.env.CLOUDINARY_API_KEY as string)
-  form.append('timestamp', String(timestamp))
-  form.append('folder', FOLDER)
-  form.append('signature', signature)
+  const key = objectKey(file.name, format)
 
   try {
-    const response = await fetch(
-      `https://api.cloudinary.com/v1_1/${cloudName()}/image/upload`,
-      { method: 'POST', body: form, signal: AbortSignal.timeout(30_000) }
+    await r2().send(
+      new PutObjectCommand({
+        Bucket: process.env.R2_BUCKET,
+        Key: key,
+        Body: bytes,
+        ContentType: contentTypeFor(format),
+        /**
+         * The key carries a UUID and is never reused, so the object at a given
+         * URL can never change. That makes it safe to cache forever, which is
+         * the point of putting it behind a CDN at all.
+         */
+        CacheControl: 'public, max-age=31536000, immutable',
+      })
     )
-
-    const data = (await response.json()) as {
-      secure_url?: string
-      width?: number
-      height?: number
-      bytes?: number
-      format?: string
-      error?: { message?: string }
-    }
-
-    if (!response.ok || !data.secure_url) {
-      return { ok: false, error: data.error?.message ?? `Upload failed (${response.status}).` }
-    }
-
-    // width and height come back from the store, which is the whole reason this
-    // provider was chosen: the media schema requires them and nobody has to read
-    // them off the file by hand.
-    if (!data.width || !data.height) {
-      return { ok: false, error: 'The upload returned no dimensions, so it cannot be stored.' }
-    }
-
-    return {
-      ok: true,
-      image: {
-        url: data.secure_url,
-        width: data.width,
-        height: data.height,
-        bytes: data.bytes ?? file.size,
-        format: data.format ?? format,
-        blurDataURL: await blurPlaceholder(data.secure_url),
-      },
-    }
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : String(err) }
+  }
+
+  return {
+    ok: true,
+    image: {
+      url: publicUrl(key),
+      width: size.width,
+      height: size.height,
+      bytes: bytes.byteLength,
+      format,
+      blurDataURL: await blurPlaceholder(bytes),
+    },
   }
 }
