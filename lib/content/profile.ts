@@ -1,6 +1,7 @@
-import { ProfileModel, type Profile } from '@/lib/models'
+import { eq } from 'drizzle-orm'
+import { profile, type Profile } from '@/lib/schema'
 import { TAGS, cachedQuery } from './_util'
-import { seedProfile } from './_seed'
+import { seedProfileRow } from './_seed-rows'
 
 /**
  * The identity singleton. Fetched on essentially every page, so it is cached
@@ -9,9 +10,9 @@ import { seedProfile } from './_seed'
 export const getProfile = cachedQuery(
   ['profile'],
   [TAGS.profile],
-  async (): Promise<Profile | null> => {
-    const doc = await ProfileModel.findById('me').lean()
-    return (doc ?? null) as unknown as Profile | null
+  async (db): Promise<Profile | null> => {
+    const rows = await db.select().from(profile).where(eq(profile.id, 'current')).limit(1)
+    return rows[0] ?? null
   },
-  () => seedProfile
+  () => seedProfileRow
 )

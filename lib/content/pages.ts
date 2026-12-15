@@ -1,40 +1,44 @@
-import { PageModel, type Page } from '@/lib/models'
+import { and, arrayContains, asc, eq, inArray, or } from 'drizzle-orm'
+import { pages, type Page } from '@/lib/schema'
 import { TAGS, cachedQuery } from './_util'
-import { seedPages } from './_seed'
+import { seedPageRows } from './_seed-rows'
 
 export const getPage = cachedQuery(
   ['pages', 'item'],
   [TAGS.page],
-  async (slug: string): Promise<Page | null> => {
-    const doc = await PageModel.findOne({
-      // 'unlisted' is included: the page is reachable by URL, just absent from
-      // nav and feeds. That is what unlisted means, as distinct from draft.
-      status: { $in: ['published', 'unlisted'] },
-      $or: [{ slug }, { previousSlugs: slug }],
-    }).lean()
+  async (db, slug: string): Promise<Page | null> => {
+    const rows = await db
+      .select()
+      .from(pages)
+      .where(
+        and(
+          // 'unlisted' is included: the page is reachable by URL, just absent
+          // from nav and feeds. That is what unlisted means, as distinct from
+          // draft.
+          inArray(pages.status, ['published', 'unlisted']),
+          or(eq(pages.slug, slug), arrayContains(pages.previousSlugs, [slug]))
+        )
+      )
+      .limit(1)
 
-    return (doc ?? null) as unknown as Page | null
+    return rows[0] ?? null
   },
   (slug: string) =>
-    seedPages.find((p) => p.slug === slug || p.previousSlugs.includes(slug)) ?? null
+    seedPageRows.find((p) => p.slug === slug || p.previousSlugs.includes(slug)) ?? null
 )
 
 /** Nav membership is data. This is what makes adding a page a CMS edit. */
 export const getNavPages = cachedQuery(
   ['pages', 'nav'],
   [TAGS.page],
-  async (): Promise<Pick<Page, 'slug' | 'title' | 'navOrder'>[]> => {
-    const docs = await PageModel.find(
-      { status: 'published', inNav: true },
-      { slug: 1, title: 1, navOrder: 1, _id: 0 }
-    )
-      .sort({ navOrder: 1 })
-      .lean()
-
-    return docs as unknown as Pick<Page, 'slug' | 'title' | 'navOrder'>[]
-  },
+  async (db): Promise<Pick<Page, 'slug' | 'title' | 'navOrder'>[]> =>
+    db
+      .select({ slug: pages.slug, title: pages.title, navOrder: pages.navOrder })
+      .from(pages)
+      .where(and(eq(pages.status, 'published'), eq(pages.inNav, true)))
+      .orderBy(asc(pages.navOrder)),
   () =>
-    seedPages
+    seedPageRows
       .filter((p) => p.status === 'published' && p.inNav)
       .sort((a, b) => a.navOrder - b.navOrder)
       .map(({ slug, title, navOrder }) => ({ slug, title, navOrder }))
@@ -43,9 +47,12 @@ export const getNavPages = cachedQuery(
 export const getPageSlugs = cachedQuery(
   ['pages', 'slugs'],
   [TAGS.page],
-  async (): Promise<string[]> => {
-    const docs = await PageModel.find({ status: 'published' }, { slug: 1, _id: 0 }).lean()
-    return docs.map((d) => (d as { slug: string }).slug)
+  async (db): Promise<string[]> => {
+    const rows = await db
+      .select({ slug: pages.slug })
+      .from(pages)
+      .where(eq(pages.status, 'published'))
+    return rows.map((r) => r.slug)
   },
-  () => seedPages.map((p) => p.slug)
+  () => seedPageRows.map((p) => p.slug)
 )

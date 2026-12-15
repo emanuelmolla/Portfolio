@@ -1,38 +1,44 @@
 /**
- * Seeds MongoDB from lib/content/_seed.ts and migrates v1 content in place.
+ * Seeds Postgres from lib/content/_seed.ts.
  *
- *   npm run seed            write seed content, migrate v1 blogs
+ *   npm run seed            write seed content
  *   npm run seed -- --dry   report what would happen, change nothing
  *
- * Idempotent: every write is an upsert keyed on slug, so running it twice is
- * the same as running it once. That matters because the v1 blog migration is
- * the kind of thing you want to be able to re-run after fixing a mapping.
+ * Idempotent: every write is an upsert keyed on slug, so running it twice is the
+ * same as running it once. That matters because this is the script you re-run
+ * after fixing a mapping, and a seeder that is only safe the first time is a
+ * seeder nobody dares use.
  *
- * Requires MONGODB_URI. Point it at the same Atlas cluster v1 uses: the old
- * Blog and Message collections are read in place, not copied from elsewhere.
+ * Requires DATABASE_URL. The v1 Atlas migration is NOT here any more: it is a
+ * one-off ETL with a different risk profile and lives in scripts/migrate-v1.ts.
  */
 
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
-import mongoose from 'mongoose'
-import { connectDB } from '../lib/db'
+import { eq } from 'drizzle-orm'
+import { closeDb, db } from '../lib/db'
 import {
-  ExperienceModel,
-  PageModel,
-  PostModel,
-  ProfileModel,
-  ResumeModel,
-  TechModel,
-  WorkModel,
+  experience,
+  experienceTech,
   looksLikePdf,
-} from '../lib/models'
+  pages,
+  posts,
+  profile,
+  resume,
+  tech,
+  work,
+  workTech,
+} from '../lib/schema'
 import {
-  seedExperience,
-  seedPages,
-  seedProfile,
-  seedTech,
-  seedWork,
-} from '../lib/content/_seed'
+  seedExperienceRows,
+  seedExperienceTech,
+  seedPageRows,
+  seedPostRows,
+  seedProfileRow,
+  seedTechRows,
+  seedWorkRows,
+  seedWorkTech,
+} from '../lib/content/_seed-rows'
 
 const DRY = process.argv.includes('--dry')
 
@@ -40,84 +46,147 @@ function log(action: string, detail: string) {
   console.log(`${DRY ? '[dry] ' : ''}${action.padEnd(10)} ${detail}`)
 }
 
+/**
+ * Strip the fields a seed row carries that the database owns.
+ *
+ * `id` in particular: the seed rows carry a slug-derived placeholder so the
+ * no-database path has stable keys, but the real table generates its own uuid
+ * and an upsert must not try to change a primary key an existing row already
+ * has. `createdAt` is dropped for the same reason and `updatedAt` because the
+ * trigger owns it.
+ */
+function insertable<T extends { id?: string; createdAt?: Date; updatedAt?: Date }>(row: T) {
+  const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...rest } = row
+  return rest
+}
+
 async function main() {
-  if (!process.env.MONGODB_URI) {
-    console.error('MONGODB_URI is not set. Put it in .env.local and re-run.')
+  if (!process.env.DATABASE_URL) {
+    console.error('DATABASE_URL is not set. Put it in .env.local and re-run.')
     process.exit(1)
   }
 
-  await connectDB()
+  const database = await db()
   console.log(`connected${DRY ? ' (dry run, nothing will be written)' : ''}\n`)
 
-  /* --- tech first: work references it, so the ids have to exist ---------- */
-  const techIdBySlug = new Map<string, mongoose.Types.ObjectId>()
+  /* --- tech first: the join tables reference it -------------------------- */
 
-  for (const tech of seedTech) {
-    log('tech', tech.slug)
+  const techIdBySlug = new Map<string, string>()
+
+  for (const row of seedTechRows) {
+    log('tech', row.slug)
     if (DRY) continue
 
-    const doc = await TechModel.findOneAndUpdate(
-      { slug: tech.slug },
-      { $set: tech },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
-    )
-    techIdBySlug.set(tech.slug, doc._id)
+    const [saved] = await database
+      .insert(tech)
+      .values(insertable(row))
+      .onConflictDoUpdate({ target: tech.slug, set: insertable(row) })
+      .returning({ id: tech.id, slug: tech.slug })
+
+    if (saved) techIdBySlug.set(saved.slug, saved.id)
   }
 
-  /* --- profile: a singleton, always _id "me" ---------------------------- */
-  log('profile', seedProfile.name)
+  /**
+   * The seed rows reference tech by the slug-derived placeholder id. Map those
+   * onto the real uuids the insert above returned.
+   */
+  const placeholderToReal = new Map<string, string>()
+  for (const row of seedTechRows) {
+    const real = techIdBySlug.get(row.slug)
+    if (real) placeholderToReal.set(row.id, real)
+  }
+
+  /* --- profile: a singleton, always id 'current' ------------------------- */
+
+  log('profile', seedProfileRow.name)
   if (!DRY) {
-    await ProfileModel.findByIdAndUpdate(
-      'me',
-      { $set: seedProfile },
-      { upsert: true, setDefaultsOnInsert: true }
-    )
+    const values = { ...insertable(seedProfileRow), id: 'current' }
+    await database
+      .insert(profile)
+      .values(values)
+      .onConflictDoUpdate({ target: profile.id, set: insertable(seedProfileRow) })
   }
 
-  /* --- work: resolve the tech_<slug> placeholders into real ObjectIds ---- */
-  for (const work of seedWork) {
-    const refs = (work.techRefs ?? [])
-      .map((placeholder) => techIdBySlug.get(String(placeholder).replace(/^tech_/, '')))
-      .filter(Boolean)
+  /* --- work, then its ordered tech associations -------------------------- */
 
-    log('work', `${work.slug} (${refs.length} tech refs)`)
+  for (const row of seedWorkRows) {
+    const refs = (seedWorkTech.get(row.slug) ?? [])
+      .map((placeholder) => placeholderToReal.get(placeholder))
+      .filter((id): id is string => Boolean(id))
+
+    log('work', `${row.slug} (${refs.length} tech)`)
     if (DRY) continue
 
-    await WorkModel.findOneAndUpdate(
-      { slug: work.slug },
-      { $set: { ...work, techRefs: refs } },
-      { upsert: true, setDefaultsOnInsert: true }
-    )
+    const [saved] = await database
+      .insert(work)
+      .values(insertable(row))
+      .onConflictDoUpdate({ target: work.slug, set: insertable(row) })
+      .returning({ id: work.id })
+
+    if (!saved) continue
+
+    /**
+     * Replace rather than merge. The seed file is the source of truth for which
+     * tech a seeded project claims, so a ref removed from the file has to
+     * disappear from the database; merging would make removal impossible and
+     * leave the order undefined.
+     */
+    await database.delete(workTech).where(eq(workTech.workId, saved.id))
+    if (refs.length > 0) {
+      await database
+        .insert(workTech)
+        .values(refs.map((techId, position) => ({ workId: saved.id, techId, position })))
+    }
   }
 
-  for (const entry of seedExperience) {
-    log('experience', entry.slug)
+  for (const row of seedExperienceRows) {
+    const refs = (seedExperienceTech.get(row.slug) ?? [])
+      .map((placeholder) => placeholderToReal.get(placeholder))
+      .filter((id): id is string => Boolean(id))
+
+    log('experience', `${row.slug} (${refs.length} tech)`)
     if (DRY) continue
-    await ExperienceModel.findOneAndUpdate(
-      { slug: entry.slug },
-      { $set: entry },
-      { upsert: true, setDefaultsOnInsert: true }
-    )
+
+    const [saved] = await database
+      .insert(experience)
+      .values(insertable(row))
+      .onConflictDoUpdate({ target: experience.slug, set: insertable(row) })
+      .returning({ id: experience.id })
+
+    if (!saved) continue
+
+    await database.delete(experienceTech).where(eq(experienceTech.experienceId, saved.id))
+    if (refs.length > 0) {
+      await database
+        .insert(experienceTech)
+        .values(
+          refs.map((techId, position) => ({ experienceId: saved.id, techId, position }))
+        )
+    }
   }
 
-  for (const page of seedPages) {
-    log('page', page.slug)
+  for (const row of seedPageRows) {
+    log('page', row.slug)
     if (DRY) continue
-    await PageModel.findOneAndUpdate(
-      { slug: page.slug },
-      { $set: page },
-      { upsert: true, setDefaultsOnInsert: true }
-    )
+    await database
+      .insert(pages)
+      .values(insertable(row))
+      .onConflictDoUpdate({ target: pages.slug, set: insertable(row) })
   }
 
-  /* --- the committed resume PDF ------------------------------------------ */
+  for (const row of seedPostRows) {
+    log('post', row.slug)
+    if (DRY) continue
+    await database
+      .insert(posts)
+      .values(insertable(row))
+      .onConflictDoUpdate({ target: posts.slug, set: insertable(row) })
+  }
+
   await importResume()
 
-  /* --- v1 blogs -> posts ------------------------------------------------- */
-  await migrateBlogs()
-
   console.log('\ndone')
-  await mongoose.disconnect()
+  await closeDb()
 }
 
 /**
@@ -128,13 +197,17 @@ async function main() {
  * That is the failure this guard exists for: seeding is meant to be safe to run
  * twice, and silently reverting the resume would make it the one operation that
  * is not.
- *
- * Once this has run, /resume serves it under the right download name and the
- * committed copy is only a fallback.
  */
 async function importResume() {
-  const existing = await ResumeModel.findById('current', { data: 0 }).lean()
-  if (existing) {
+  const database = await db()
+
+  const existing = await database
+    .select({ id: resume.id })
+    .from(resume)
+    .where(eq(resume.id, 'current'))
+    .limit(1)
+
+  if (existing.length > 0) {
     log('resume', 'already stored, leaving it alone')
     return
   }
@@ -157,8 +230,8 @@ async function importResume() {
   log('resume', `importing public/resume.pdf (${(bytes.byteLength / 1024).toFixed(0)} KB)`)
   if (DRY) return
 
-  await ResumeModel.create({
-    _id: 'current',
+  await database.insert(resume).values({
+    id: 'current',
     data: bytes,
     contentType: 'application/pdf',
     size: bytes.byteLength,
@@ -167,84 +240,8 @@ async function importResume() {
   })
 }
 
-/**
- * The v1 Blog model stored `content: [String]`, an array of paragraphs. That
- * cannot express a heading, a code block or an image, which is why it does not
- * survive. Joining with blank lines turns each element into a markdown
- * paragraph, which is lossless for what v1 could actually represent.
- *
- * The old collection is read, never written or dropped. Nothing is destroyed
- * here, so this is safe to run against production data.
- */
-async function migrateBlogs() {
-  const legacy = mongoose.connection.collection('blogs')
-  const count = await legacy.countDocuments()
-
-  if (count === 0) {
-    console.log('\nno v1 blogs found (collection empty or absent)')
-    return
-  }
-
-  console.log(`\nmigrating ${count} v1 blog(s)`)
-
-  const docs = await legacy.find({}).toArray()
-
-  for (const doc of docs) {
-    const slug = String(doc.slug ?? '').trim()
-    if (!slug) {
-      log('skip', `blog ${String(doc._id)} has no slug`)
-      continue
-    }
-
-    const paragraphs: string[] = Array.isArray(doc.content) ? doc.content : []
-    const body = paragraphs.filter(Boolean).join('\n\n')
-
-    const post = {
-      slug,
-      title: doc.title ?? slug,
-      excerpt: (paragraphs[0] ?? '').slice(0, 180),
-      body,
-      bodyFormat: 'markdown' as const,
-      coverImage: doc.image
-        ? {
-            url: String(doc.image),
-            alt: String(doc.title ?? ''),
-            // v1 stored a bare URL with no dimensions. They are required, so
-            // this is flagged rather than guessed: a wrong aspect ratio causes
-            // exactly the layout shift the field exists to prevent.
-            width: 1200,
-            height: 630,
-            blurDataURL: null,
-            caption: null,
-          }
-        : null,
-      tags: [],
-      status: doc.published ? ('published' as const) : ('draft' as const),
-      publishedAt: doc.createdAt ?? null,
-      stats: { views: Number(doc.views ?? 0), likes: Number(doc.likes ?? 0) },
-    }
-
-    log('post', `${slug} (${post.status}, ${paragraphs.length} paragraphs)`)
-    if (DRY) continue
-
-    await PostModel.findOneAndUpdate(
-      { slug },
-      { $set: post },
-      { upsert: true, setDefaultsOnInsert: true }
-    )
-  }
-
-  if (docs.some((d) => d.image)) {
-    console.log(
-      '\nNOTE: v1 blog cover images had no stored dimensions. They default to\n' +
-        '1200x630 here. Fix any that are not that ratio, or images will shift\n' +
-        'the layout as they load.'
-    )
-  }
-}
-
 main().catch(async (err) => {
   console.error(err)
-  await mongoose.disconnect().catch(() => {})
+  await closeDb().catch(() => {})
   process.exit(1)
 })

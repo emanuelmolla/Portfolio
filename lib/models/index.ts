@@ -1,36 +1,29 @@
 /**
- * Model barrel.
+ * A compatibility shim, and nothing else. Types only, no runtime export.
  *
- * Importing this registers every schema with Mongoose, which matters because
- * populate() on a ref fails if the referenced model has not been registered in
- * the current process yet. Serverless makes that easy to trip over: a cold
- * container may only have imported one model file.
+ * `lib/models/` held twelve Mongoose schemas, each of which declared every field
+ * a second time beside the zod schema that validated it. Those are gone; the
+ * single definition now lives in `lib/schema/tables.ts` and the validators are
+ * generated from it by drizzle-zod.
  *
- * lib/content imports from here. Nothing above lib/content should.
+ * This file survives for exactly one importer: `lib/content/_seed.ts`, which is
+ * a hand-maintained content file and is being edited in parallel. Repointing its
+ * import is a one-line change with nothing behind it, so it waits until that
+ * work has landed rather than causing a conflict in a 700-line data file.
+ *
+ * The names below resolve to the SEED types (dates widened, `tech_<slug>`
+ * placeholders tolerated), not the row types, because that is what the seed file
+ * is written in. Everything else imports from `@/lib/schema` and gets the exact
+ * row types.
+ *
+ * DELETE THIS FILE once `_seed.ts` imports `./_seed-types` directly.
  */
 
-export * from './shared'
-
-export { ProfileModel, zProfile, type Profile, AVAILABILITY } from './profile'
-export {
-  WorkModel,
-  zWork,
-  type Work,
-  WORK_KINDS,
-  LIFECYCLE,
-  DATE_PRECISION,
-  type WorkKind,
-} from './work'
-export { PostModel, zPost, type Post } from './post'
-export {
-  ExperienceModel,
-  zExperience,
-  type Experience,
-  SECTIONS,
-  SORT_MODES,
-} from './experience'
-export { TechModel, zTech, type Tech, TECH_CATEGORIES } from './tech'
-export { PageModel, zPage, type Page, PAGE_STATUS } from './page'
-export { RedirectModel, zRedirect, type Redirect } from './redirect'
-export { MessageModel, zMessageInput, type MessageInput } from './message'
-export { ResumeModel, MAX_RESUME_BYTES, looksLikePdf } from './resume'
+export type {
+  SeedExperience as Experience,
+  SeedPage as Page,
+  SeedPost as Post,
+  SeedProfile as Profile,
+  SeedTech as Tech,
+  SeedWork as Work,
+} from '@/lib/content/_seed-types'

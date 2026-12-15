@@ -1,6 +1,7 @@
-import { PostModel, type Post } from '@/lib/models'
+import { and, arrayContains, desc, eq, isNotNull, or, sql } from 'drizzle-orm'
+import { posts, type Post } from '@/lib/schema'
 import { TAGS, cachedQuery } from './_util'
-import { seedPosts } from './_seed'
+import { seedPostRows } from './_seed-rows'
 
 export interface PostFilter {
   tag?: string
@@ -10,25 +11,35 @@ export interface PostFilter {
   featured?: boolean
 }
 
+/** Pinned first, then newest. NULLS LAST: see the note in ./work.ts. */
+const postOrder = [sql`${posts.featuredOrder} asc nulls last`, desc(posts.publishedAt)]
+
+const seedPostOrder = (a: Post, b: Post) =>
+  (a.featuredOrder ?? Number.MAX_SAFE_INTEGER) - (b.featuredOrder ?? Number.MAX_SAFE_INTEGER) ||
+  (b.publishedAt?.getTime() ?? 0) - (a.publishedAt?.getTime() ?? 0)
+
 export const getPosts = cachedQuery(
   ['posts', 'list'],
   [TAGS.post],
-  async (filter: PostFilter = {}): Promise<Post[]> => {
-    const query: Record<string, unknown> = {}
-    if (!filter.includeDrafts) query.status = 'published'
-    if (filter.tag) query.tags = filter.tag
-    if (filter.featured) query.featuredOrder = { $ne: null }
+  async (db, filter: PostFilter = {}): Promise<Post[]> => {
+    const where = [
+      filter.includeDrafts ? undefined : eq(posts.status, 'published'),
+      filter.tag ? arrayContains(posts.tags, [filter.tag]) : undefined,
+      filter.featured ? isNotNull(posts.featuredOrder) : undefined,
+    ].filter(Boolean)
 
-    let q = PostModel.find(query).sort({ featuredOrder: 1, publishedAt: -1 }).lean()
-    if (filter.limit) q = q.limit(filter.limit)
-
-    return (await q) as unknown as Post[]
+    return db
+      .select()
+      .from(posts)
+      .where(where.length ? and(...where) : undefined)
+      .orderBy(...postOrder)
+      .limit(filter.limit ?? Number.MAX_SAFE_INTEGER)
   },
   (filter: PostFilter = {}) => {
-    let out = seedPosts.filter((p) => filter.includeDrafts || p.status === 'published')
+    let out = seedPostRows.filter((p) => filter.includeDrafts || p.status === 'published')
     if (filter.tag) out = out.filter((p) => p.tags.includes(filter.tag!))
     if (filter.featured) out = out.filter((p) => p.featuredOrder !== null)
-    out = [...out].sort((a, b) => (a.featuredOrder ?? 1e9) - (b.featuredOrder ?? 1e9))
+    out = [...out].sort(seedPostOrder)
     return filter.limit ? out.slice(0, filter.limit) : out
   }
 )
@@ -36,35 +47,53 @@ export const getPosts = cachedQuery(
 export const getPost = cachedQuery(
   ['posts', 'item'],
   [TAGS.post],
-  async (slug: string): Promise<Post | null> => {
-    const doc = await PostModel.findOne({
-      status: 'published',
-      $or: [{ slug }, { previousSlugs: slug }],
-    }).lean()
+  async (db, slug: string): Promise<Post | null> => {
+    const rows = await db
+      .select()
+      .from(posts)
+      .where(
+        and(
+          eq(posts.status, 'published'),
+          or(eq(posts.slug, slug), arrayContains(posts.previousSlugs, [slug]))
+        )
+      )
+      .limit(1)
 
-    return (doc ?? null) as unknown as Post | null
+    return rows[0] ?? null
   },
   (slug: string) =>
-    seedPosts.find((p) => p.slug === slug || p.previousSlugs.includes(slug)) ?? null
+    seedPostRows.find((p) => p.slug === slug || p.previousSlugs.includes(slug)) ?? null
 )
 
 export const getPostSlugs = cachedQuery(
   ['posts', 'slugs'],
   [TAGS.post],
-  async (): Promise<string[]> => {
-    const docs = await PostModel.find({ status: 'published' }, { slug: 1, _id: 0 }).lean()
-    return docs.map((d) => (d as { slug: string }).slug)
+  async (db): Promise<string[]> => {
+    const rows = await db
+      .select({ slug: posts.slug })
+      .from(posts)
+      .where(eq(posts.status, 'published'))
+    return rows.map((r) => r.slug)
   },
-  () => seedPosts.map((p) => p.slug)
+  () => seedPostRows.map((p) => p.slug)
 )
 
-/** All tags in use, for a tag index. Distinct is cheaper than loading bodies. */
+/**
+ * All tags in use, for a tag index.
+ *
+ * `unnest` in SQL rather than loading every row and flattening in JavaScript:
+ * the whole point of the GIN index on tags is that the database can answer this
+ * without reading the bodies.
+ */
 export const getPostTags = cachedQuery(
   ['posts', 'tags'],
   [TAGS.post],
-  async (): Promise<string[]> => {
-    const tags = await PostModel.distinct('tags', { status: 'published' })
-    return (tags as string[]).sort()
+  async (db): Promise<string[]> => {
+    const rows = await db
+      .select({ tag: sql<string>`distinct unnest(${posts.tags})` })
+      .from(posts)
+      .where(eq(posts.status, 'published'))
+    return rows.map((r) => r.tag).sort()
   },
-  () => Array.from(new Set(seedPosts.flatMap((p) => p.tags))).sort()
+  () => Array.from(new Set(seedPostRows.flatMap((p) => p.tags))).sort()
 )

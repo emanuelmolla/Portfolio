@@ -1,4 +1,4 @@
-import type { Post, Profile, Work } from '@/lib/models'
+import type { Post, Profile, Work } from '@/lib/schema'
 
 /**
  * Structured data is generated here, in the data layer, and never in a theme.

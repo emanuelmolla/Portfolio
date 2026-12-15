@@ -1,6 +1,6 @@
-import { RedirectModel, type Redirect } from '@/lib/models'
-import { connectDB } from '@/lib/db'
-import { hasDatabase, toPlain } from './_util'
+import { eq } from 'drizzle-orm'
+import { db, hasDatabase } from '@/lib/db'
+import { redirects, type Redirect } from '@/lib/schema'
 
 /**
  * Serving the slug history.
@@ -18,8 +18,8 @@ import { hasDatabase, toPlain } from './_util'
  *      case, and it is what turns "the old URL still works" into "the old URL
  *      sends you and the crawler to the real one".
  *
- *   2. No document at all -> look here, for retired pages and v1 paths that have
- *      no live record to attach history to.
+ *   2. No row at all -> look here, for retired pages and v1 paths that have no
+ *      live record to attach history to.
  *
  * Not cached, and that is a deliberate trade. This only runs on the path where a
  * lookup already failed, so it costs one query on 404s and nothing at all on
@@ -30,9 +30,13 @@ export async function findRedirect(path: string): Promise<Redirect | null> {
   if (!hasDatabase()) return null
 
   try {
-    await connectDB()
-    const doc = await RedirectModel.findOne({ from: path }).lean()
-    return doc ? (toPlain(doc) as unknown as Redirect) : null
+    const rows = await (await db())
+      .select()
+      .from(redirects)
+      .where(eq(redirects.from, path))
+      .limit(1)
+
+    return rows[0] ?? null
   } catch {
     // A redirect lookup must never turn a clean 404 into a 500.
     return null
