@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "seed": "tsx --env-file-if-exists=.env.local scripts/seed.ts",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx --env-file-if-exists=.env.local scripts/migrate.ts"
+    "db:migrate": "tsx --env-file-if-exists=.env.local scripts/migrate.ts",
+    "migrate:v1": "tsx --env-file-if-exists=.env.local scripts/migrate-v1.ts"
   },
   "dependencies": {
     "chess.js": "^1.4.0",
