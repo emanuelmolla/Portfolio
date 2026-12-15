@@ -73,12 +73,34 @@ export function day(fd: FormData, key: string): Date | null {
   return Number.isNaN(date.getTime()) ? null : date
 }
 
-/** The inverse of day(). Feeds a Date back into <input type="date">. */
+/**
+ * A <input type="date"> value, for a `date` column: the string, unchanged.
+ *
+ * This is what start_date, end_date and availability.availableFrom now take. A
+ * calendar day has no instant and no zone, so the right representation is the
+ * ten characters the input already produced — parsing it into a Date and
+ * formatting it back out was the round trip that lost a day for anyone west of
+ * Greenwich, and it is simply deleted here rather than fixed.
+ *
+ * day() above is still correct for publishedAt, which IS an instant.
+ */
+export function dayString(fd: FormData, key: string): string | null {
+  const value = raw(fd, key).trim()
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null
+}
+
+/**
+ * The inverse of both. Feeds a stored value back into <input type="date">.
+ *
+ * A `date` column arrives as 'YYYY-MM-DD' and passes straight through; a
+ * timestamptz arrives as a Date and is read in UTC, matching how day() wrote it.
+ */
 export function toDayInput(value: Date | string | null | undefined): string {
   if (!value) return ''
-  const date = value instanceof Date ? value : new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  return date.toISOString().slice(0, 10)
+  if (typeof value === 'string') {
+    return /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : ''
+  }
+  return Number.isNaN(value.getTime()) ? '' : value.toISOString().slice(0, 10)
 }
 
 /**

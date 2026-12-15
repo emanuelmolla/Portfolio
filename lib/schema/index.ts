@@ -43,28 +43,58 @@ import {
  * as `unknown`, which type-checks fine and destroys the validation we have today.
  * That is the one failure mode of this approach and it is silent, so the list of
  * overrides per table below should be read as a checklist against ./tables.ts.
+ *
+ * AN OVERRIDE REPLACES THE COLUMN'S OWN OPTIONALITY, which is the trap inside
+ * the trap. Passing `zMedia.nullable()` for a nullable column makes the field
+ * REQUIRED: drizzle-zod uses the schema you give it verbatim rather than
+ * wrapping it. The first version of this file did exactly that and would have
+ * refused to save a post with no cover image. So:
+ *
+ *   nullable, no default   ->  .nullable().optional()
+ *   not null, has default  ->  .optional()
+ *
+ * and in both cases the DEFAULT ITSELF stays in the column and nowhere else. An
+ * omitted key means Drizzle leaves the column out of the INSERT and Postgres
+ * applies its own default, so there is still exactly one place that says what an
+ * empty `seo` is. Writing `.default(EMPTY_SEO)` here as well would be the same
+ * duplication this migration removed, one level down.
  */
+
+/** A jsonb column that is `notNull().default(...)`: send it or leave it out. */
+const defaulted = <T extends z.ZodType>(schema: T) => schema.optional()
+
+/** A jsonb column that is nullable with no default. */
+const nullableJson = <T extends z.ZodType>(schema: T) => schema.nullable().optional()
 
 /* ----------------------------------------------------------------- tech --- */
 
-const techJson = {
-  icon: z.object({
-    simpleIconsSlug: z.string().nullable().default(null),
-    devicon: z.string().nullable().default(null),
-    color: z.string().nullable().default(null),
-  }),
-}
+const zIcon = z.object({
+  simpleIconsSlug: z.string().nullable().default(null),
+  devicon: z.string().nullable().default(null),
+  color: z.string().nullable().default(null),
+})
+
+const techJson = { icon: defaulted(zIcon) }
 
 export const zTechInsert = createInsertSchema(tech, {
   slug: (s) => s.min(1, 'A slug is required.'),
   name: (s) => s.min(1, 'A name is required.'),
   ...techJson,
 })
-export const zTechSelect = createSelectSchema(tech, techJson)
+export const zTechSelect = createSelectSchema(tech, { icon: zIcon })
 
 /* ----------------------------------------------------------------- work --- */
 
 const workJson = {
+  links: defaulted(z.array(zLink)),
+  coverImage: nullableJson(zMedia),
+  gallery: defaulted(z.array(zMedia)),
+  details: nullableJson(zWorkDetails),
+  seo: defaulted(zSeo),
+}
+
+/** The same shapes without the optionality, for reading a row back. */
+const workJsonSelect = {
   links: z.array(zLink),
   coverImage: zMedia.nullable(),
   gallery: z.array(zMedia),
@@ -81,11 +111,16 @@ export const zWorkInsert = createInsertSchema(work, {
   tags: () => zTags,
   ...workJson,
 })
-export const zWorkSelect = createSelectSchema(work, workJson)
+export const zWorkSelect = createSelectSchema(work, workJsonSelect)
 
 /* ---------------------------------------------------------------- posts --- */
 
 const postJson = {
+  coverImage: nullableJson(zMedia),
+  seo: defaulted(zSeo),
+}
+
+const postJsonSelect = {
   coverImage: zMedia.nullable(),
   seo: zSeo,
 }
@@ -98,12 +133,12 @@ export const zPostInsert = createInsertSchema(posts, {
   tags: () => zTags,
   ...postJson,
 })
-export const zPostSelect = createSelectSchema(posts, postJson)
+export const zPostSelect = createSelectSchema(posts, postJsonSelect)
 
 /* ----------------------------------------------------------- experience --- */
 
 const experienceJson = {
-  links: z.array(zLink),
+  links: defaulted(z.array(zLink)),
 }
 
 export const zExperienceInsert = createInsertSchema(experience, {
@@ -114,11 +149,16 @@ export const zExperienceInsert = createInsertSchema(experience, {
   endDate: () => zDayString().nullable(),
   ...experienceJson,
 })
-export const zExperienceSelect = createSelectSchema(experience, experienceJson)
+export const zExperienceSelect = createSelectSchema(experience, { links: z.array(zLink) })
 
 /* ---------------------------------------------------------------- pages --- */
 
 const pageJson = {
+  sections: defaulted(z.array(zSection)),
+  seo: defaulted(zSeo),
+}
+
+const pageJsonSelect = {
   sections: z.array(zSection),
   seo: zSeo,
 }
@@ -128,11 +168,21 @@ export const zPageInsert = createInsertSchema(pages, {
   title: (s) => s.min(1, 'A title is required.'),
   ...pageJson,
 })
-export const zPageSelect = createSelectSchema(pages, pageJson)
+export const zPageSelect = createSelectSchema(pages, pageJsonSelect)
 
 /* -------------------------------------------------------------- profile --- */
 
 const profileJson = {
+  bio: defaulted(zBio),
+  location: defaulted(zLocation),
+  avatar: nullableJson(zMedia),
+  links: defaulted(z.array(zProfileLink)),
+  availability: defaulted(zAvailability),
+  interests: defaulted(z.array(zInterest)),
+  seo: defaulted(zSeo),
+}
+
+const profileJsonSelect = {
   bio: zBio,
   location: zLocation,
   avatar: zMedia.nullable(),
@@ -148,7 +198,7 @@ export const zProfileInsert = createInsertSchema(profile, {
     s.min(1, 'A headline is required. It is the first thing a hiring manager reads.'),
   ...profileJson,
 })
-export const zProfileSelect = createSelectSchema(profile, profileJson)
+export const zProfileSelect = createSelectSchema(profile, profileJsonSelect)
 
 /* ------------------------------------------------------------ redirects --- */
 
@@ -182,7 +232,18 @@ export const zRedirectSelect = createSelectSchema(redirects)
  */
 const zMessageRow = createInsertSchema(messages, {
   name: (s) => s.trim().min(1, 'Name is required').max(120),
-  email: () => z.email('That email address does not look right').max(200).toLowerCase(),
+  /**
+   * Trimmed and lowercased BEFORE the format check, not after. ` ADA@Example.COM `
+   * is a real address a real person pastes, and validating it first rejects it on
+   * the leading space. This is the Mongoose `lowercase: true` option, moved to
+   * where the trim already happens.
+   */
+  email: () =>
+    z
+      .string()
+      .trim()
+      .toLowerCase()
+      .pipe(z.email('That email address does not look right').max(200)),
   message: (s) => s.trim().min(10, 'Tell me a little more').max(5000),
 })
 
@@ -190,7 +251,7 @@ export const zMessageInput = z.object({
   name: zMessageRow.shape.name,
   email: zMessageRow.shape.email,
   message: zMessageRow.shape.message,
-  contactConsent: z.boolean().default(false),
+  contactConsent: zMessageRow.shape.contactConsent.unwrap().default(false),
   /** Honeypot. Real people never fill this; bots usually do. */
   website: z.string().max(0).optional(),
 })
