@@ -13,7 +13,7 @@ export default async function WorkPage() {
     <>
       <PageHeader
         title="Work"
-        description="Projects at /work. Not only software: the kind field covers writing, photos and chess without a schema change."
+        description="Projects at /work. New ones are software unless you say otherwise."
         action={<NewButton href="/admin/work/new" label="New project" />}
       />
 

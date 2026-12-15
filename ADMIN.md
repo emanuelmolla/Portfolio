@@ -85,7 +85,7 @@ The dashboard's **Setup** panel shows which of these three are live.
 |---|---|
 | Messages | Contact form submissions. Inbox, archive, spam, delete |
 | Writing | Blog posts at `/blog` |
-| Work | Projects at `/work`. Software, writing, photo, chess |
+| Work | Projects at `/work`. Software by default; four other kinds exist |
 | Experience | Work history, education, awards. The resume's source records |
 | Tech | The tagging taxonomy behind work and experience |
 | Pages | Standing pages at the root: `/about`, `/uses`, `/now` |
@@ -95,6 +95,33 @@ The dashboard's **Setup** panel shows which of these three are live.
 
 The public `/about` page is the **Profile** record plus Experience plus Tech.
 There is no separate About page to edit.
+
+---
+
+## Adding a project
+
+`/admin/work` → **New project**. The form asks six things:
+
+1. **Title** — the slug fills itself in underneath and stays editable.
+2. **Summary** — one or two sentences, the card text.
+3. **Repository URL** and **Live URL** — either may be blank. A link that 404s is
+   worse than no link.
+4. **Cover image** — drop, paste or click.
+5. **Screenshots** — several at once.
+6. **Technologies** — in order; the first few are what a reader takes away.
+
+Then **Publish now**, and it is on the site. **Save as draft** if it is not ready.
+
+Everything else is decided for you and written down in `createWork`:
+`kind: software`, `lifecycle: shipped`, `datePrecision: month`, no dates. After
+saving you land on the full editor, which is where dates, role, tags, the case
+study and SEO live if a project needs them. Most do not.
+
+The full editor is ordered by how often a field is touched. The groups that start
+closed still submit everything inside them, so closing one never loses anything.
+The `kind` switch sits at the bottom, closed, because every project on this site
+is software and opening with that question would be asking something whose answer
+is already known.
 
 ---
 
@@ -120,11 +147,22 @@ the record.
 **Featured order.** Empty for almost everything. A number pins an item to the home
 page, lowest first. That is how "Selected work" and "Selected writing" are chosen.
 
-**Images.** Enter a URL and the width and height fill themselves in; the Measure
-button redoes it. Both are required because the page has to reserve the space
-before the image loads, otherwise the layout jumps as it arrives. There is no
-upload pipeline yet — host the file and paste the link, or put it in `public/`
-and use a path like `/me.jpg`.
+**Images.** Drop a file on the box, paste one from the clipboard, or click to
+choose. Several at once for screenshots. Each upload goes to Cloudinary through
+`/api/admin/upload`, which is signed server-side and admin-gated, and comes back
+with its real pixel size and a blurred placeholder already made.
+
+Width, height and the placeholder are **not fields**. They are required, because
+`next/image` cannot reserve the space without them and the page jumps as the image
+arrives, but there is exactly one correct answer to each so nothing asks for it.
+Paste-a-URL still exists behind a disclosure, for an image already hosted
+somewhere or a file in `public/` referenced as `/me.jpg`; that path measures the
+size in the browser but cannot make a placeholder, because making one needs the
+file itself.
+
+**Reordering.** Links, screenshots, page sections, interests and the technology
+picker are all ordered by row position, not by a number you type. Drag the handle,
+or use the arrow buttons, which also work from the keyboard and on a phone.
 
 **The editor.** Markdown with a toolbar, `Cmd`/`Ctrl` + `B`, `I`, `K`, and a split
 preview. The preview is rendered by importing the exact function the site uses, so
@@ -153,9 +191,20 @@ lib/admin/session.ts        the gate
 lib/admin/read.ts           uncached reads, drafts included
 lib/admin/mutations.ts      guard, revalidation, slug history
 lib/admin/form.ts           FormData to typed values
+lib/uploads.ts              the storage seam: one uploadImage(file)
+app/api/admin/upload/route.ts  the upload endpoint, gated itself
 app/admin/(app)/*/actions.ts  one save action per collection
 components/admin/           the form primitives and the editor
+  ImageDrop.tsx             drop, paste or click; the only way an image gets in
+  RowList.tsx               reordering, shared by all four row controls
+  TechPicker.tsx            the ordered many-to-many
 ```
+
+**That `guard()` rule has a test.** `tests/admin-ux.test.ts` reads every
+`actions.ts` under `app/admin/` and fails if an exported action can reach the
+database without passing a gate first. It is a static check because the thing it
+protects against is a line disappearing during an edit, and that is visible in the
+text and invisible on the screen.
 
 **The security model, stated once.** The layout at `app/admin/(app)/layout.tsx`
 gates what *renders*. It does **not** protect server actions: those compile to
@@ -185,8 +234,10 @@ immediately. For a CMS that is not a preference.
 
 ## Not built
 
-- **Asset uploads.** Images are URLs. The resume is the only file upload, and it
-  goes into the database rather than a blob store.
+- **Deleting an uploaded image.** Removing it from a form removes the reference,
+  not the file in Cloudinary. Nothing orphaned costs anything at this volume, and
+  a delete that fires on an unsaved edit would be worse than a stray file.
+- **Cropping or resizing.** The upload stores what you give it. Crop before.
 - **Version history.** No drafts-of-drafts, no revert. Saving replaces.
 - **Multiple users.** Single-user assumptions throughout, deliberately.
 - **Scheduled publishing.** `publishedAt` can be set in the future, but nothing
