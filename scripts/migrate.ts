@@ -19,8 +19,17 @@ if (!url) {
   process.exit(1)
 }
 
-const pool = new Pool({ connectionString: url, max: 1 })
+async function main() {
+  const pool = new Pool({ connectionString: url, max: 1 })
+  try {
+    await migrate(drizzle(pool), { migrationsFolder: './drizzle' })
+    console.log('migrations applied')
+  } finally {
+    await pool.end()
+  }
+}
 
-await migrate(drizzle(pool), { migrationsFolder: './drizzle' })
-console.log('migrations applied')
-await pool.end()
+main().catch((err) => {
+  console.error(err)
+  process.exit(1)
+})
