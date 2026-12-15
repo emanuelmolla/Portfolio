@@ -99,10 +99,30 @@ interface PgError {
   message?: string
 }
 
-function asPgError(err: unknown): PgError | null {
-  if (typeof err !== 'object' || err === null) return null
-  const e = err as PgError
-  return typeof e.code === 'string' ? e : null
+/**
+ * Find the Postgres error inside whatever Drizzle threw.
+ *
+ * Drizzle does not rethrow the driver's error: it wraps it in a
+ * DrizzleQueryError carrying the failed SQL and the parameters, with the real
+ * error on `.cause`. So reading `err.code` off the top-level object finds
+ * nothing and every constraint violation falls through to the generic "Save
+ * failed" branch — which is exactly the regression this whole function exists to
+ * prevent, reintroduced by the ORM rather than by the schema.
+ *
+ * The chain is walked rather than unwrapped once, because a pool error can nest
+ * one level deeper again.
+ */
+export function asPgError(err: unknown): PgError | null {
+  let current: unknown = err
+
+  for (let depth = 0; depth < 5 && current; depth += 1) {
+    if (typeof current !== 'object') return null
+    const candidate = current as PgError & { cause?: unknown }
+    if (typeof candidate.code === 'string') return candidate
+    current = candidate.cause
+  }
+
+  return null
 }
 
 /**
