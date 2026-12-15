@@ -1405,7 +1405,10 @@ html[data-theme='chess'][data-scheme='dark'] {
   position: relative;
   background: var(--chess-paper);
   border: 1px solid var(--chess-paper-edge);
-  padding: 14px 14px 12px;
+  /* Top padding leaves the index tab a margin to sit in. Over the image it
+     would cover the first few pixels of the screenshot, which is the one part
+     of a diagram you may not crop. */
+  padding: 26px 14px 12px;
 }
 .chess-diagram img {
   display: block;
@@ -1420,7 +1423,7 @@ html[data-theme='chess'][data-scheme='dark'] {
 }
 .chess-diagram-number {
   position: absolute;
-  top: -1px;
+  top: 0;
   left: 20px;
   min-width: 26px;
   padding: 3px 7px 4px;
