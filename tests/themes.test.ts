@@ -22,7 +22,7 @@ import {
   PostIndex,
   ExperienceView,
 } from '../themes/chess/views'
-import { zPage } from '../lib/models/page'
+import { validPage } from './_fixtures'
 import { seedWork, seedPosts, seedExperience } from '../lib/content/_seed'
 import { GameFrame, GameHud } from '../themes/chess/GameFrame'
 import { StudyClock } from '../themes/chess/Clock'
@@ -129,12 +129,11 @@ for (const sequence of openings.sequences) {
 }
 
 test('CMS prose and structured sections render as HTML without client interaction', () => {
-  const page = zPage.parse({
+  const page = validPage({
     slug: 'uses',
     title: 'Uses',
     body: '## Toolkit\n\nA real paragraph.',
-    sections: [{ heading: 'Hardware', body: '**Computer** details.' }],
-    seo: {},
+    sections: [{ heading: 'Hardware', body: '**Computer** details.', order: 0 }],
   })
   const html = renderToStaticMarkup(createElement(PageView, { page }))
   assert.match(html, /<h1>Uses<\/h1>/)

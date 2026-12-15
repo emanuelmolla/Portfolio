@@ -36,7 +36,7 @@ import {
 import { mintPreviewToken, verifyPreviewToken } from '../lib/preview'
 import { slugify } from '../lib/slug'
 import { resumeFilename, contentDisposition } from '../lib/resume'
-import { looksLikePdf } from '../lib/models/resume'
+import { looksLikePdf } from '../lib/schema'
 import { renderMarkdown, excerptFrom } from '../lib/markdown'
 
 /**

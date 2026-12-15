@@ -1,7 +1,7 @@
 import { unstable_cache } from 'next/cache'
-import { hasDatabase } from '@/lib/content/_util'
-import { connectDB } from '@/lib/db'
-import { ThemeSettingsModel } from '@/lib/models/theme-settings'
+import { eq } from 'drizzle-orm'
+import { db, hasDatabase } from '@/lib/db'
+import { themeSettings } from '@/lib/schema'
 import { themes } from '@/themes/registry'
 import {
   enabledThemeIds,
@@ -14,11 +14,13 @@ const registered = Object.keys(themes)
 
 const loadSettings = unstable_cache(
   async () => {
-    await connectDB()
-    const doc = await ThemeSettingsModel.findById('site').lean<{
-      enabledThemes: string[]
-    }>()
-    return enabledThemeIds(registered, doc?.enabledThemes)
+    const rows = await (await db())
+      .select({ enabledThemes: themeSettings.enabledThemes })
+      .from(themeSettings)
+      .where(eq(themeSettings.id, 'current'))
+      .limit(1)
+
+    return enabledThemeIds(registered, rows[0]?.enabledThemes)
   },
   ['theme-settings-v1', ...registered],
   { tags: [THEME_SETTINGS_TAG] }
@@ -32,10 +34,9 @@ export async function getEnabledThemeIds(): Promise<string[]> {
 export async function persistEnabledThemes(value: unknown): Promise<void> {
   requireThemeDatabase(hasDatabase())
   const enabledThemes = validateEnabledThemes(value, registered)
-  await connectDB()
-  await ThemeSettingsModel.findOneAndUpdate(
-    { _id: 'site' },
-    { $set: { enabledThemes } },
-    { upsert: true, runValidators: true }
-  )
+
+  await (await db())
+    .insert(themeSettings)
+    .values({ id: 'current', enabledThemes })
+    .onConflictDoUpdate({ target: themeSettings.id, set: { enabledThemes } })
 }

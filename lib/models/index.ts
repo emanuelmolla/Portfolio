@@ -27,3 +27,11 @@ export type {
   SeedTech as Tech,
   SeedWork as Work,
 } from '@/lib/content/_seed-types'
+
+/**
+ * The value objects pass straight through: they live inside jsonb and are the
+ * same shape whether they came from the seed file or from a row. Two theme files
+ * that another agent is editing tonight import `Media` from here; this keeps
+ * them compiling without a conflicting one-line change.
+ */
+export type { Link, Media, Seo } from '@/lib/schema'

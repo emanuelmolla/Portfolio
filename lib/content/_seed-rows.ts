@@ -199,10 +199,10 @@ export const seedProfileRow: Profile = {
   location: seedProfile.location ?? { city: '', region: null, country: '' },
   avatar: seedProfile.avatar ?? null,
   links: seedProfile.links ?? [],
-  availability: seedProfile.availability ?? {
-    status: 'not-looking',
-    availableFrom: null,
-    note: null,
+  availability: {
+    status: seedProfile.availability?.status ?? 'not-looking',
+    availableFrom: toDay(seedProfile.availability?.availableFrom),
+    note: seedProfile.availability?.note ?? null,
   },
   resumeUrl: seedProfile.resumeUrl ?? '/resume',
   interests: seedProfile.interests ?? [],

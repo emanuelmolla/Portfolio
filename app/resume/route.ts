@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto'
 import { NextResponse, type NextRequest } from 'next/server'
-import { connectDB } from '@/lib/db'
-import { hasDatabase } from '@/lib/content/_util'
+import { eq } from 'drizzle-orm'
+import { db, hasDatabase } from '@/lib/db'
 import { getProfile } from '@/lib/content'
-import { ResumeModel } from '@/lib/models'
+import { resume } from '@/lib/schema'
 import { contentDisposition, resumeFilename } from '@/lib/resume'
 
 export const dynamic = 'force-dynamic'
@@ -24,14 +24,18 @@ export async function GET(request: NextRequest) {
 
   if (!hasDatabase()) return fallback(request)
 
-  await connectDB()
-  const doc = await ResumeModel.findById('current').lean<{
-    data: Buffer
-    contentType: string
-    size: number
-    indexable: boolean
-    updatedAt: Date
-  }>()
+  // The one place `data` is selected. Everywhere else projects it out; see
+  // readResumeMeta() in lib/admin/read.ts for why.
+  const [doc] = await (await db())
+    .select({
+      data: resume.data,
+      contentType: resume.contentType,
+      size: resume.size,
+      indexable: resume.indexable,
+    })
+    .from(resume)
+    .where(eq(resume.id, 'current'))
+    .limit(1)
 
   // Nothing uploaded yet: hand off to whatever is in public/, so the link in the
   // header is never dead. The filename is wrong on that path, which is the whole
