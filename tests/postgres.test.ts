@@ -749,3 +749,63 @@ test('a real check violation does not leak SQL to the editor', async (t) => {
     assert.ok(!state.error.includes('23514'))
   }
 })
+
+/* ============================ §1 the pool contract ====================== */
+
+/**
+ * One connection per instance, cached on globalThis.
+ *
+ * Vercel reuses a container across invocations, so constructing a Pool per
+ * request opens new connections each time and exhausts the limit under any real
+ * traffic — which is precisely the crawl load this rebuild is trying to attract.
+ * And `max: 1` rather than 10, because each serverless instance handles one
+ * request at a time: a pool of ten per instance multiplies out to ten times the
+ * instances and buys nothing. Neon's pgBouncer does the real pooling.
+ *
+ * Asserted against the source because the alternative is asserting against a
+ * live Neon connection limit, which is a test that only fails in production.
+ */
+test('the pool is cached on globalThis and capped at one connection', async () => {
+  const { readFileSync } = await import('node:fs')
+  const nodePath = await import('node:path')
+  const source = readFileSync(
+    nodePath.join(import.meta.dirname, '..', 'lib', 'db.ts'),
+    'utf8'
+  )
+
+  assert.ok(/max:\s*1\b/.test(source), 'the pool must be capped at one connection per instance')
+  assert.ok(source.includes('globalThis._pgCache'), 'the cache must survive module re-evaluation')
+  assert.ok(
+    !/maxPoolSize|max:\s*(?!1\b)\d+/.test(source),
+    'no second, larger pool setting'
+  )
+
+  // And no per-environment branch in the data layer: one driver speaks to the
+  // local cluster and to Neon identically, which is why `pg` was chosen over the
+  // Neon serverless driver.
+  assert.ok(!/process\.env\.VERCEL/.test(source), 'no if-production branch in the data layer')
+  // An import, not a mention: the file explains in prose why the Neon serverless
+  // driver was not chosen, and that paragraph is worth keeping.
+  assert.ok(
+    !/^import .*@neondatabase/m.test(source),
+    'the Neon driver would need a second code path'
+  )
+})
+
+test('getDb returns the same handle twice for the same URL', async (t) => {
+  if (skipUnlessReachable(t)) return
+
+  const { getDb, closeDb } = await import('../lib/db')
+  const saved = process.env.DATABASE_URL
+
+  try {
+    process.env.DATABASE_URL = URL
+    const first = getDb()
+    const second = getDb()
+    assert.equal(first, second, 'a second call must not build a second pool')
+  } finally {
+    await closeDb().catch(() => {})
+    if (saved === undefined) delete process.env.DATABASE_URL
+    else process.env.DATABASE_URL = saved
+  }
+})
