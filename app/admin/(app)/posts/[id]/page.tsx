@@ -48,7 +48,7 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
         status: post.status,
         publishedAt: toDayInput(post.publishedAt),
         featuredOrder: post.featuredOrder,
-        relatedWorkRef: post.relatedWorkRef ? String(post.relatedWorkRef) : null,
+        relatedWorkRef: post.relatedWorkId ? String(post.relatedWorkId) : null,
         canonicalUrl: post.canonicalUrl,
         coverImage: post.coverImage
           ? {

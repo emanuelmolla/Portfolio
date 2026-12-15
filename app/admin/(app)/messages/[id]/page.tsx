@@ -54,10 +54,10 @@ export default async function MessagePage({ params }: { params: Promise<{ id: st
             </>
           )}
 
-          {message.meta?.country && (
+          {message.country && (
             <>
               <dt className="a-label">Country</dt>
-              <dd className="a-mono">{message.meta.country}</dd>
+              <dd className="a-mono">{message.country}</dd>
             </>
           )}
         </dl>

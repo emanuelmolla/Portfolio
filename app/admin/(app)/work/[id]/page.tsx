@@ -49,7 +49,7 @@ export default async function EditWorkPage({ params }: { params: Promise<{ id: s
       label: link.label ?? '',
       url: link.url,
     })),
-    relatedPostRef: work.relatedPostRef ? String(work.relatedPostRef) : null,
+    relatedPostRef: work.relatedPostId ? String(work.relatedPostId) : null,
     coverImage: work.coverImage
       ? {
           url: work.coverImage.url,
