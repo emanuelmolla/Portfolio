@@ -2,10 +2,10 @@
  * The shape a server action hands back to a form.
  *
  * Its own module with NO imports, because both sides need it: the actions that
- * produce it are server-only and import mongoose, while FormShell consumes it in
- * the browser. Declaring it next to the mutations meant the client bundle pulled
- * in lib/db and the whole MongoDB driver to get one empty object, which fails the
- * build outright.
+ * produce it are server-only and import the database driver, while FormShell
+ * consumes it in the browser. Declaring it next to the mutations meant the
+ * client bundle pulled in lib/db and the whole Postgres driver to get one empty
+ * object, which fails the build outright.
  *
  * The rule this encodes: a module imported from a client component may not touch
  * anything server-only, and `import type` is not enough on its own, because a
