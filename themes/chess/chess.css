@@ -1387,6 +1387,63 @@ html[data-theme='chess'][data-scheme='dark'] {
 .chess-gallery {
   margin-top: 35px;
 }
+/* ------------------------------------------------------------ diagrams --- */
+/* Screenshots are set like the numbered diagrams in an annotated game: a
+   plate on paper, a brass index tab, and the comment underneath. Two up on a
+   wide page, because that is how a book of games is laid out, and one up
+   below that, because a halved screenshot is unreadable. */
+.chess-diagrams {
+  list-style: none;
+  margin: 22px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 30px;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+}
+.chess-diagram figure {
+  margin: 0;
+  position: relative;
+  background: var(--chess-paper);
+  border: 1px solid var(--chess-paper-edge);
+  /* Top padding leaves the index tab a margin to sit in. Over the image it
+     would cover the first few pixels of the screenshot, which is the one part
+     of a diagram you may not crop. */
+  padding: 26px 14px 12px;
+}
+.chess-diagram img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--rule);
+}
+/* A diagram of a phone screen is a tall thin plate, not a column-wide one.
+   The grid column stays, the plate inside it does not fill it. */
+.chess-diagram-portrait figure {
+  max-width: 19rem;
+}
+.chess-diagram-number {
+  position: absolute;
+  top: 0;
+  left: 20px;
+  min-width: 26px;
+  padding: 3px 7px 4px;
+  text-align: center;
+  background: var(--chess-brass);
+  color: var(--chess-paper);
+  font-family: var(--app-font-mono), monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  /* A shallow brass tab, the same notch the navigation rail uses. */
+  clip-path: polygon(0 0, 100% 0, calc(100% - 5px) 100%, 5px 100%);
+}
+.chess-diagram figcaption {
+  font-size: 11px;
+  color: var(--chess-surface-muted);
+  padding-top: 10px;
+  line-height: 1.6;
+  font-style: italic;
+}
 .chess-adjacent {
   display: flex;
   flex-wrap: wrap;
