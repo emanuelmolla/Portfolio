@@ -234,10 +234,27 @@ export function parseMedia(
       alt,
       width,
       height,
-      blurDataURL: null,
+      blurDataURL: blurFrom(fd, `${prefix}.blurDataURL`),
       caption: optText(fd, `${prefix}.caption`),
     },
   }
+}
+
+/**
+ * The blurred placeholder, as posted by the upload control.
+ *
+ * It is generated server-side at upload and carried through the form in a hidden
+ * input, so whatever arrives here left this app one request ago. Checking the
+ * shape anyway costs one regular expression and closes a real gap: the value is
+ * inlined into an `src` on a public page, and a server action is an endpoint that
+ * accepts a hand-written body.
+ */
+export function blurFrom(fd: FormData, key: string): string | null {
+  const value = raw(fd, key).trim()
+  if (!value) return null
+  if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value)) return null
+  // 8KB of base64 is four times what the generator will ever emit.
+  return value.length > 8192 ? null : value
 }
 
 /** Every value posted under one name. Multi-selects and checkbox groups. */
