@@ -152,6 +152,28 @@ export const seedTech: Tech[] = [
     featured: false,
     order: 18,
   },
+  {
+    slug: 'flutter',
+    name: 'Flutter',
+    category: 'Framework',
+    firstEncounter: 2026,
+    note: null,
+    rank: null,
+    icon: { simpleIconsSlug: 'flutter', devicon: 'flutter', color: '#02569B' },
+    featured: false,
+    order: 19,
+  },
+  {
+    slug: 'dart',
+    name: 'Dart',
+    category: 'Language',
+    firstEncounter: 2026,
+    note: null,
+    rank: null,
+    icon: { simpleIconsSlug: 'dart', devicon: 'dart', color: '#0175C2' },
+    featured: false,
+    order: 20,
+  },
 ] as unknown as Tech[]
 
 export const seedProfile: Profile = {
@@ -271,8 +293,35 @@ export const seedWork: Work[] = [
     techRefs: [T('nextjs'), T('typescript'), T('postgresql'), T('tailwind')],
     tags: ['client-work', 'production'],
     links: [{ kind: 'live', label: 'vivid.africa', url: 'https://vivid.africa' }],
-    coverImage: null,
-    gallery: [],
+    coverImage: {
+      url: '/shots/vivid-africa/home.webp',
+      alt: 'The Vivid Africa home page, with the heading Expert-led African journeys over a leopard.',
+      width: 1440,
+      height: 900,
+      blurDataURL:
+        'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAIAAwDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwCqNI11RgfaScc5uB1/Oo/7H8RfwLcBe2Lgf40UVI7n/9k=',
+      caption: null,
+    },
+    gallery: [
+      {
+        url: '/shots/vivid-africa/tours.webp',
+        alt: 'The tours listing with filters for wildlife safaris, cultural journeys, short tours and city tours.',
+        width: 1440,
+        height: 900,
+        blurDataURL:
+          'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAIAAwDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwC8dKnDsonviAcBgwwffrT4tBlkQN/aN7F/stj+hoopXA//2Q==',
+        caption: 'Tours, filtered by type. Each card is content the owner edits.',
+      },
+      {
+        url: '/shots/vivid-africa/destinations.webp',
+        alt: 'Destinations grouped by region, starting with East Africa.',
+        width: 1440,
+        height: 900,
+        blurDataURL:
+          'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAIAAwDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwCzPZ20EzRteTDa23m9IP4jHWrltodvNHuW8vAAcfJckj+VFFDVhH//2Q==',
+        caption: 'Destinations, grouped by region.',
+      },
+    ],
     mediaRefs: [],
     relatedPostRef: null,
     details: {
@@ -330,7 +379,15 @@ export const seedWork: Work[] = [
     techRefs: [T('nextjs'), T('typescript'), T('postgresql'), T('tailwind')],
     tags: ['side-project'],
     links: [{ kind: 'live', label: 'kst.molla.dev', url: 'https://kst.molla.dev' }],
-    coverImage: null,
+    coverImage: {
+      url: '/shots/kiyas-study-tool/sign-in.webp',
+      alt: "The Kiya's Study Tool sign-in page, with a single sign in with Google button.",
+      width: 1440,
+      height: 900,
+      blurDataURL:
+        'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAIAAwDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDsW3cbcdeadRRQB//Z',
+      caption: 'Access is limited to allow-listed Google accounts, so this is as far as a visitor gets.',
+    },
     gallery: [],
     mediaRefs: [],
     relatedPostRef: null,
@@ -341,6 +398,129 @@ export const seedWork: Work[] = [
         'Polymorphic pages: note, worked problem, flashcard and quiz share one table and one set of routes, discriminated by kind. Content is published through an HTTP API with per-user keys.',
       repoUrl: null,
       liveUrl: 'https://kst.molla.dev',
+    },
+    seo: { title: null, description: null, ogImage: null, canonicalUrl: null, noindex: false },
+  },
+  {
+    slug: 'givago',
+    previousSlugs: [],
+    kind: 'software',
+    title: 'Givago',
+    summary:
+      'A Flutter app for Android with its own TypeScript API. Every idea comes with a smaller version that fits the time you actually have, and what you try is kept privately on the phone.',
+    body: [
+      'Things you mean to try stay on the list because the full version does not fit the day you have. Givago suggests small experiences across six categories, and every idea carries a smaller version with its own steps, time and cost, so a spare half hour is enough to start. What you accept and try is saved in My Year.',
+      '',
+      'The API and the solo (guest) app are implemented and live. Account sign-in and backup in the app are not yet.',
+      '',
+      '## How it is put together',
+      '',
+      'Four parts in one repository: the Flutter Android app, an Express API in TypeScript over PostgreSQL with migrations and tests, an OpenAPI contract, and the static landing page at givago.app.',
+      '',
+      'The app downloads the catalogue from the API and caches it in SQLite, so it keeps working offline afterwards. The catalogue request carries an ETag, so an unchanged catalogue costs a 304 instead of a payload. On a first launch with no network, Explore falls back to the ideas bundled with the app and says that is what it is showing.',
+      '',
+      '## The part worth talking about',
+      '',
+      'History is frozen. Every entry in My Year keeps a copy of the exact version that was chosen, so editing the catalogue later never rewrites what somebody already did. Writes are retry-safe and carry a revision, so a repeated request does not create a second entry and a stale one is rejected rather than quietly applied.',
+      '',
+      'Built for COMP 3717 at BCIT.',
+    ].join('\n'),
+    bodyFormat: 'markdown',
+    problem:
+      'Suggestions are written at the size of a free afternoon, which is not the size of most free time.',
+    outcome:
+      'The API and the solo guest app are live, offline-capable and tested against PostgreSQL in CI. Account sign-in and backup in the app are not built yet.',
+    role: 'Solo Developer',
+    isGroup: false,
+    teamSize: null,
+    startDate: new Date('2026-10-20'),
+    endDate: null,
+    datePrecision: 'month',
+    circa: false,
+    dateOverride: null,
+    lifecycle: 'active',
+    status: 'published',
+    publishedAt: new Date('2026-10-20'),
+    featuredOrder: 3,
+    techRefs: [T('flutter'), T('dart'), T('typescript'), T('express'), T('postgresql')],
+    tags: ['coursework', 'mobile'],
+    // The repository is private, so there is no repo link. The domain is the link.
+    links: [{ kind: 'live', label: 'givago.app', url: 'https://givago.app' }],
+    coverImage: {
+      url: '/shots/givago/site.webp',
+      alt: 'The givago.app landing page, with the Android app shown on a phone beside the heading Find something worth trying.',
+      width: 1440,
+      height: 900,
+      blurDataURL:
+        'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAIAAwDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDqiXO/oFHTjmnx9D9aKKBH/9k=',
+      caption: null,
+    },
+    gallery: [
+      {
+        url: '/shots/givago/app-explore.webp',
+        alt: 'The Explore tab: a scrolling feed of ideas with category chips and a filters button.',
+        width: 450,
+        height: 974,
+        blurDataURL:
+          'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAaAAwDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDqPPjjJUsBj1IFBjWY79zr2wCP8KeSin5iPxAqQEEcdKLhYjIX+IL+VSAKBwKVR87fhTl+6KSA/9k=',
+        caption: 'Explore, reading the catalogue cached on the phone.',
+      },
+      {
+        url: '/shots/givago/app-experience.webp',
+        alt: 'An idea screen showing the full version, a smaller version, and numbered steps.',
+        width: 450,
+        height: 974,
+        blurDataURL:
+          'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAaAAwDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDqd5HQDHSkRhICWRcg45FPCf7TD8aeAQPWmIjUPk46fWpADjnNcPOT9om5P3m/nV/SyTbvyfv/ANBT5SeY/9k=',
+        caption: 'Every idea carries a smaller version with its own steps, time and cost.',
+      },
+      {
+        url: '/shots/givago/app-my-year.webp',
+        alt: 'The My Year tab with Up for it and Tried tabs over a list of accepted ideas.',
+        width: 450,
+        height: 974,
+        blurDataURL:
+          'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAaAAwDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDq1ypA4wemBSSW4dsl2HsMY/lTiCWXjj61ITSQMbS04dTSRjCDFMD/2Q==',
+        caption: 'My Year: what you are up for, and what you tried.',
+      },
+      {
+        url: '/shots/givago/app-reflection.webp',
+        alt: 'A sheet asking how it went, with Did it, Tried part of it, a date and a reflection field.',
+        width: 450,
+        height: 974,
+        blurDataURL:
+          'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAaAAwDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwCuMg4/pQ0eTnJH0rVGg3B/5axfmf8ACnHQLr+/D+Z/woA6BUAOdgz608dK5OaGIzSfu0+8f4R61csIoxC2EUfN2HsKfLYnmuf/2Q==',
+        caption: 'Marking an idea done. The reflection is optional and stays on the device.',
+      },
+      {
+        url: '/shots/givago/app-profile.webp',
+        alt: 'The profile screen showing a guest account, totals, preferences and an erase history action.',
+        width: 450,
+        height: 974,
+        blurDataURL:
+          'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAaAAwDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDq4FkCkOVJz/CMDHanmME8qCfpSr1wTx9aUgUANAxS5pKKAP/Z',
+        caption: 'The guest account is saved on the device and not backed up. Sign-in is not built yet.',
+      },
+    ],
+    mediaRefs: [],
+    relatedPostRef: null,
+    details: {
+      kind: 'software',
+      stack: [
+        'Flutter',
+        'Dart',
+        'TypeScript',
+        'Express',
+        'PostgreSQL',
+        'SQLite',
+        'OpenAPI',
+        'Railway',
+        'Cloudflare Pages',
+      ],
+      architectureNotes:
+        'An Express API in TypeScript over PostgreSQL, with migrations, integration tests and an OpenAPI contract. The app caches the catalogue in SQLite and revalidates it with an ETag, so it works offline and an unchanged catalogue costs a 304.',
+      repoUrl: null,
+      liveUrl: 'https://givago.app',
     },
     seo: { title: null, description: null, ogImage: null, canonicalUrl: null, noindex: false },
   },
@@ -366,7 +546,7 @@ export const seedWork: Work[] = [
     lifecycle: 'active',
     status: 'published',
     publishedAt: new Date('2025-07-01'),
-    featuredOrder: 3,
+    featuredOrder: 4,
     techRefs: [T('express'), T('mongodb'), T('react'), T('nodejs')],
     tags: ['side-project'],
     links: [
@@ -375,7 +555,7 @@ export const seedWork: Work[] = [
     ],
     coverImage: {
       url: 'https://res.cloudinary.com/dbcdlkfty/image/upload/v1755926825/DevNestLanding_falgbg.png',
-      alt: 'The DevNest landing page: sprint board with task columns.',
+      alt: 'The DevNest landing page, with the heading Your Dev Productivity Sanctuary.',
       // Real pixel dimensions, read from the file rather than assumed.
       width: 1479,
       height: 998,
@@ -415,12 +595,11 @@ export const seedWork: Work[] = [
     lifecycle: 'shipped',
     status: 'published',
     publishedAt: new Date('2025-05-01'),
-    featuredOrder: 4,
+    featuredOrder: 5,
     techRefs: [T('nodejs'), T('express'), T('mongodb'), T('react')],
     tags: ['team-project'],
     links: [
       { kind: 'repo', label: 'Repository', url: 'https://github.com/emanuelmolla/Scholiast' },
-      { kind: 'live', label: 'Live', url: 'https://sholiast.webios.link' },
       { kind: 'demo', label: 'Demo video', url: 'https://youtu.be/aUjmIdcZkuk' },
     ],
     coverImage: {
@@ -439,7 +618,8 @@ export const seedWork: Work[] = [
       stack: ['React', 'Express', 'Node.js', 'MongoDB', 'Auth0', 'Gemini API', 'Tailwind CSS'],
       architectureNotes: null,
       repoUrl: 'https://github.com/emanuelmolla/Scholiast',
-      liveUrl: 'https://sholiast.webios.link',
+      // The hosted demo is gone. A dead Live button is worse than no button.
+      liveUrl: null,
     },
     seo: { title: null, description: null, ogImage: null, canonicalUrl: null, noindex: false },
   },
@@ -465,12 +645,11 @@ export const seedWork: Work[] = [
     lifecycle: 'shipped',
     status: 'published',
     publishedAt: new Date('2025-06-01'),
-    featuredOrder: 5,
+    featuredOrder: 6,
     techRefs: [T('nodejs'), T('express'), T('mongodb')],
     tags: ['api'],
     links: [
       { kind: 'repo', label: 'Repository', url: 'https://github.com/emanuelmolla/BookPinion-API' },
-      { kind: 'live', label: 'Live', url: 'https://bookpinion-api.onrender.com' },
     ],
     coverImage: {
       url: 'https://res.cloudinary.com/dbcdlkfty/image/upload/v1751948333/bookPinion_o5ojtv.png',
@@ -488,7 +667,8 @@ export const seedWork: Work[] = [
       stack: ['Node.js', 'Express', 'MongoDB', 'JWT', 'Mongoose'],
       architectureNotes: null,
       repoUrl: 'https://github.com/emanuelmolla/BookPinion-API',
-      liveUrl: 'https://bookpinion-api.onrender.com',
+      // The free Render instance is no longer serving. Link removed, not relabelled.
+      liveUrl: null,
     },
     seo: { title: null, description: null, ogImage: null, canonicalUrl: null, noindex: false },
   },
@@ -514,7 +694,7 @@ export const seedWork: Work[] = [
     lifecycle: 'active',
     status: 'published',
     publishedAt: new Date('2025-06-25'),
-    featuredOrder: 6,
+    featuredOrder: 7,
     techRefs: [T('nextjs'), T('typescript'), T('mongodb'), T('tailwind')],
     tags: ['side-project'],
     links: [
