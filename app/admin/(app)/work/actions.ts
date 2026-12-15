@@ -2,6 +2,7 @@
 
 import { redirect } from 'next/navigation'
 import { WorkModel, zWork } from '@/lib/models'
+import { slugify } from '@/lib/slug'
 import { TAGS } from '@/lib/content/_util'
 import {
   body,
@@ -13,6 +14,7 @@ import {
   parseMedia,
   parseSeo,
   rows,
+  sanitizeBlur,
   text,
   tokens,
   zodFieldErrors,
@@ -81,6 +83,42 @@ function parseDetails(fd: FormData, kind: string): Record<string, unknown> | nul
   }
 }
 
+/**
+ * The screenshot rows, as parallel arrays.
+ *
+ * Rows with no URL are dropped, same contract as links. A row whose dimensions
+ * are missing is dropped too rather than saved at 0x0: zMedia requires positive
+ * integers, so keeping it would fail the whole form with an error pointing at a
+ * hidden field nobody typed into. Since the upload supplies the dimensions, the
+ * only way to reach that state is to add a row by URL and never let the preview
+ * load, which is a row with nothing in it anyway.
+ */
+function galleryFrom(fd: FormData) {
+  return rows(
+    fd,
+    {
+      url: 'gallery.url',
+      alt: 'gallery.alt',
+      width: 'gallery.width',
+      height: 'gallery.height',
+      caption: 'gallery.caption',
+      blurDataURL: 'gallery.blurDataURL',
+    },
+    'url'
+  )
+    .map((row) => ({
+      url: row.url,
+      alt: row.alt || 'Screenshot',
+      width: Number(row.width),
+      height: Number(row.height),
+      blurDataURL: sanitizeBlur(row.blurDataURL),
+      caption: row.caption || null,
+    }))
+    .filter(
+      (m) => Number.isFinite(m.width) && Number.isFinite(m.height) && m.width > 0 && m.height > 0
+    )
+}
+
 export async function saveWork(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const blocked = await guard()
   if (blocked) return blocked
@@ -132,32 +170,7 @@ export async function saveWork(_prev: ActionState, formData: FormData): Promise<
 
     coverImage: cover.value,
 
-    /**
-     * Parallel arrays, same contract as links. Rows with no URL are dropped, and
-     * a row whose dimensions did not get measured is dropped too rather than
-     * saved at 0x0: zMedia requires positive integers, so it would fail the whole
-     * form with an error pointing at a field the editor never typed into.
-     */
-    gallery: rows(
-      formData,
-      {
-        url: 'gallery.url',
-        alt: 'gallery.alt',
-        width: 'gallery.width',
-        height: 'gallery.height',
-        caption: 'gallery.caption',
-      },
-      'url'
-    )
-      .map((row) => ({
-        url: row.url,
-        alt: row.alt || 'Screenshot',
-        width: Number(row.width),
-        height: Number(row.height),
-        blurDataURL: null,
-        caption: row.caption || null,
-      }))
-      .filter((m) => Number.isFinite(m.width) && Number.isFinite(m.height) && m.width > 0 && m.height > 0),
+    gallery: galleryFrom(formData),
 
     mediaRefs: [],
     relatedPostRef: optText(formData, 'relatedPostRef'),
@@ -192,6 +205,105 @@ export async function saveWork(_prev: ActionState, formData: FormData): Promise<
   if (created) redirect(`/admin/work/${created}`)
 
   return saved()
+}
+
+/**
+ * Creating a project, from the short form.
+ *
+ * A second action rather than a flag on saveWork, because the two answer
+ * different questions. saveWork parses thirty fields and trusts the form to have
+ * rendered all of them; this one parses six and DECIDES the rest. Sharing them
+ * would mean saveWork reading a field the short form never renders and writing
+ * zod's default over whatever was there, which is the exact bug the interest-rows
+ * comment documents.
+ *
+ * The defaults are not neutral, they are the common case made explicit:
+ *
+ *   kind          software   every row in the table is software
+ *   lifecycle     shipped    a project worth adding is one that got finished
+ *   datePrecision month      a portfolio shows "March 2026", never the 14th
+ *   startDate     null       unknown, and better empty than guessed
+ *
+ * Anything else is left to the full editor, which the redirect lands on.
+ */
+export async function createWork(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const blocked = await guard()
+  if (blocked) return blocked
+
+  const cover = parseMedia(formData, 'coverImage')
+  if ('error' in cover && cover.error) return { ok: false, fieldErrors: cover.error }
+
+  // Two submit buttons share this action and are told apart by their value. The
+  // alternative, a status select, is a third thing to read on a screen whose
+  // entire point is that there is almost nothing to read.
+  const publish = text(formData, 'intent') === 'publish'
+  const status = publish ? 'published' : 'draft'
+
+  const title = text(formData, 'title')
+  const parsed = zWork.safeParse({
+    slug: text(formData, 'slug') || slugify(title),
+    kind: 'software',
+    title,
+    summary: text(formData, 'summary'),
+    body: '',
+
+    problem: null,
+    outcome: null,
+
+    role: null,
+    isGroup: false,
+    teamSize: null,
+
+    startDate: null,
+    endDate: null,
+    datePrecision: 'month',
+    circa: false,
+    dateOverride: null,
+
+    lifecycle: 'shipped',
+    status,
+    publishedAt: resolvePublishedAt(status, null, null),
+    featuredOrder: null,
+
+    techRefs: many(formData, 'techRefs'),
+    tags: [],
+    links: [],
+
+    coverImage: cover.value,
+    gallery: galleryFrom(formData),
+
+    mediaRefs: [],
+    relatedPostRef: null,
+
+    details: {
+      kind: 'software',
+      stack: [],
+      architectureNotes: null,
+      repoUrl: optText(formData, 'details.repoUrl'),
+      liveUrl: optText(formData, 'details.liveUrl'),
+    },
+    seo: { title: null, description: null, ogImage: null, canonicalUrl: null, noindex: false },
+  })
+
+  if (!parsed.success) return { ok: false, fieldErrors: zodFieldErrors(parsed.error) }
+
+  let created: string
+
+  try {
+    const doc = new WorkModel({})
+    Object.assign(doc, parsed.data, { previousSlugs: [] })
+    await doc.save()
+    created = String(doc._id)
+
+    revalidate(TAGS.work, TAGS.tech)
+  } catch (err) {
+    return writeError(err)
+  }
+
+  // Straight into the full editor, which is where the fields this form chose not
+  // to ask about live. Publishing happened already if that button was used, so
+  // the project is on the site by the time this page renders.
+  redirect(`/admin/work/${created}`)
 }
 
 export async function deleteWork(formData: FormData): Promise<void> {

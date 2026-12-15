@@ -25,6 +25,12 @@ export interface UploadResult {
   height: number
   bytes: number
   format: string
+  /**
+   * A data: URI holding a 16px-wide blurred JPEG, for next/image's `placeholder`.
+   * Null when it could not be produced: the renderer treats it as optional, so a
+   * missing one costs a plain box rather than a broken image.
+   */
+  blurDataURL: string | null
 }
 
 export type Uploaded = { ok: true; image: UploadResult } | { ok: false; error: string }
@@ -79,6 +85,55 @@ export function cloudName(): string {
 
 /** Everything the site uploads goes here, so it is separable from v1's files. */
 const FOLDER = 'portfolio'
+
+/**
+ * The blurred placeholder, generated at upload time.
+ *
+ * next/image's `placeholder="blur"` wants a data: URI of a tiny image. The
+ * alternative implementations are worse here: a build-time plugin only sees
+ * files in the repo, and `sharp` on the server adds a native dependency to a
+ * serverless function for one 600-byte thumbnail. Cloudinary already has the
+ * bytes and will render a transformed copy from a URL, so the work is one GET.
+ *
+ * It is deliberately NOT a reason to fail an upload. A placeholder is a nicety;
+ * losing a screenshot because its thumbnail did not render is not a trade worth
+ * making, so every failure path here returns null and the upload still counts.
+ *
+ * 16px wide: large enough to carry the colours, small enough that the data URI
+ * stays under a kilobyte and can sit in the HTML without paying for itself twice.
+ */
+export function blurUrl(secureUrl: string): string | null {
+  const marker = '/image/upload/'
+  const at = secureUrl.indexOf(marker)
+  // Not a Cloudinary delivery URL: a path in public/, or whatever was pasted in.
+  // There is nothing to ask for a thumbnail from, so there is no placeholder.
+  if (at === -1) return null
+
+  return (
+    secureUrl.slice(0, at + marker.length) +
+    'w_16,c_scale,e_blur:400,q_40,f_jpg/' +
+    secureUrl.slice(at + marker.length)
+  )
+}
+
+export async function blurPlaceholder(secureUrl: string): Promise<string | null> {
+  const transformed = blurUrl(secureUrl)
+  if (!transformed) return null
+
+  try {
+    const response = await fetch(transformed, { signal: AbortSignal.timeout(10_000) })
+    if (!response.ok) return null
+
+    const bytes = Buffer.from(await response.arrayBuffer())
+    // A placeholder bigger than a couple of kilobytes is no longer a placeholder;
+    // it is a second image shipped inline on every render.
+    if (bytes.byteLength === 0 || bytes.byteLength > 4096) return null
+
+    return `data:image/jpeg;base64,${bytes.toString('base64')}`
+  } catch {
+    return null
+  }
+}
 
 export async function uploadImage(file: File): Promise<Uploaded> {
   if (!uploadsConfigured()) {
@@ -160,6 +215,7 @@ export async function uploadImage(file: File): Promise<Uploaded> {
         height: data.height,
         bytes: data.bytes ?? file.size,
         format: data.format ?? format,
+        blurDataURL: await blurPlaceholder(data.secure_url),
       },
     }
   } catch (err) {

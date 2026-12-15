@@ -5,7 +5,7 @@ import { FormShell } from '@/components/admin/FormShell'
 import { MarkdownEditor } from '@/components/admin/MarkdownEditor'
 import { SlugField } from '@/components/admin/SlugField'
 import { DeleteButton } from '@/components/admin/DeleteButton'
-import { ImageFields } from '@/components/admin/ImageFields'
+import { ImageFields, type ImageValue } from '@/components/admin/ImageFields'
 import { PreviewLink } from '@/components/admin/PreviewLink'
 import { Area, Check, Fieldset, Num, Row, Select, Text, enumOptions } from '@/components/admin/fields'
 import { savePost, deletePost } from '../actions'
@@ -31,13 +31,7 @@ export interface PostFormValues {
   featuredOrder: number | null
   relatedWorkRef: string | null
   canonicalUrl: string | null
-  coverImage: {
-    url: string
-    alt: string
-    width: number
-    height: number
-    caption: string | null
-  } | null
+  coverImage: ImageValue | null
   seo: {
     title: string | null
     description: string | null

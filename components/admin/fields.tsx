@@ -38,6 +38,43 @@ export function Fieldset({
   )
 }
 
+/**
+ * A fieldset that starts closed.
+ *
+ * For fields with a sensible default that are edited rarely: dates, publishing,
+ * SEO. Closed is not hidden — a <details> keeps its contents in the DOM, so every
+ * input inside still posts, and that property is what makes this safe.
+ * Conditionally RENDERING them instead would mean a closed group submits nothing,
+ * zod fills the gap with defaults, and saving quietly wipes what was there.
+ *
+ * `summary` carries a one-line precis of the current state, so a group can be
+ * skipped without opening it to find out whether it matters.
+ */
+export function Collapse({
+  legend,
+  summary,
+  hint,
+  open = false,
+  children,
+}: {
+  legend: string
+  summary?: string
+  hint?: string
+  open?: boolean
+  children: ReactNode
+}) {
+  return (
+    <details open={open} className="a-card px-5 py-4 [&[open]>summary]:mb-3">
+      <summary className="-mx-1 flex cursor-pointer items-baseline justify-between gap-3 px-1 text-[13px] font-semibold tracking-tight select-none">
+        <span>{legend}</span>
+        {summary && <span className="a-hint a-mono shrink-0 text-[11px]">{summary}</span>}
+      </summary>
+      {hint && <p className="a-hint mb-4 max-w-prose">{hint}</p>}
+      <div className="grid gap-4">{children}</div>
+    </details>
+  )
+}
+
 /** Side-by-side on wide screens, stacked on narrow. */
 export function Row({ children, cols = 2 }: { children: ReactNode; cols?: 2 | 3 }) {
   return (

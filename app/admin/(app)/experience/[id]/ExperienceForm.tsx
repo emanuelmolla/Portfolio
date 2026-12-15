@@ -3,12 +3,12 @@
 import { FormShell } from '@/components/admin/FormShell'
 import { DeleteButton } from '@/components/admin/DeleteButton'
 import { LinkRows, type LinkRow } from '@/components/admin/LinkRows'
+import { TechPicker, type TechOption } from '@/components/admin/TechPicker'
 import {
   Area,
   Check,
   Fieldset,
   ListArea,
-  MultiSelect,
   Num,
   Row,
   Select,
@@ -51,7 +51,7 @@ export function ExperienceForm({
   sortModes: readonly string[]
   statuses: readonly string[]
   linkKinds: readonly string[]
-  techOptions: { _id: string; name: string; category: string }[]
+  techOptions: TechOption[]
 }) {
   const isNew = !values._id
 
@@ -166,13 +166,8 @@ export function ExperienceForm({
               error={err('highlights')}
               hint="One bullet per line. These are the resume bullets, so write them as such."
             />
-            <MultiSelect
-              label="Technologies"
-              name="techRefs"
-              options={techOptions.map((item) => ({
-                value: item._id,
-                label: `${item.name} · ${item.category}`,
-              }))}
+            <TechPicker
+              options={techOptions}
               defaultValue={values.techRefs}
               error={err('techRefs')}
             />
