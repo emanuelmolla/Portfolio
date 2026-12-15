@@ -2,8 +2,11 @@
 
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { RedirectModel, zRedirect } from '@/lib/models'
+import { eq } from 'drizzle-orm'
+import { db } from '@/lib/db'
+import { redirects, zRedirectInsert } from '@/lib/schema'
 import { optText, text, zodFieldErrors } from '@/lib/admin/form'
+import { isUuid, readRedirect } from '@/lib/admin/read'
 import { guard, saved, writeError, type ActionState } from '@/lib/admin/mutations'
 
 /**
@@ -34,7 +37,7 @@ export async function saveRedirect(
     return { ok: false, fieldErrors: { to: 'That points at itself, which would loop forever.' } }
   }
 
-  const parsed = zRedirect.safeParse({
+  const parsed = zRedirectInsert.safeParse({
     from,
     to,
     statusCode: Number(text(formData, 'statusCode')) === 302 ? 302 : 301,
@@ -46,15 +49,22 @@ export async function saveRedirect(
   let created: string | null = null
 
   try {
-    const existing = id ? await RedirectModel.findById(id) : null
+    const existing = id ? await readRedirect(id) : null
     if (id && !existing) return { ok: false, error: 'That redirect no longer exists.' }
 
-    const doc = existing ?? new RedirectModel({})
-    Object.assign(doc, parsed.data)
-    await doc.save()
+    const database = await db()
+
+    if (existing) {
+      await database.update(redirects).set(parsed.data).where(eq(redirects.id, existing.id))
+    } else {
+      const [row] = await database
+        .insert(redirects)
+        .values(parsed.data)
+        .returning({ id: redirects.id })
+      created = row!.id
+    }
 
     revalidatePath('/admin/redirects')
-    if (!id) created = String(doc._id)
   } catch (err) {
     return writeError(err)
   }
@@ -69,7 +79,7 @@ export async function deleteRedirect(formData: FormData): Promise<void> {
   if (blocked) throw new Error(blocked.error ?? 'Not allowed')
 
   const id = String(formData.get('id') ?? '')
-  if (id) await RedirectModel.deleteOne({ _id: id })
+  if (isUuid(id)) await (await db()).delete(redirects).where(eq(redirects.id, id))
 
   revalidatePath('/admin/redirects')
   redirect('/admin/redirects')
