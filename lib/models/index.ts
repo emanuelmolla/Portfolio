@@ -35,3 +35,30 @@ export type {
  * them compiling without a conflicting one-line change.
  */
 export type { Link, Media, Seo } from '@/lib/schema'
+
+/**
+ * The enum value lists and the resume helpers, re-exported unchanged.
+ *
+ * These are the same arrays `lib/schema/shared.ts` feeds into pgEnum, so this is
+ * a forwarding address rather than a second list. Six admin screens import them
+ * from here to populate <select> options; forwarding costs one line and saves a
+ * conflicting edit in each of six files that another agent is rewriting tonight.
+ *
+ * Unlike the type aliases above, there is nothing wrong with these — they just
+ * want a shorter import path. Repoint them to `@/lib/schema` with the rest.
+ */
+export {
+  AVAILABILITY,
+  BODY_FORMATS,
+  DATE_PRECISION,
+  LIFECYCLE,
+  LINK_KINDS,
+  MAX_RESUME_BYTES,
+  PAGE_STATUS,
+  PUBLISH_STATUS,
+  SECTIONS,
+  SORT_MODES,
+  TECH_CATEGORIES,
+  WORK_KINDS,
+  looksLikePdf,
+} from '@/lib/schema'
