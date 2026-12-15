@@ -102,13 +102,13 @@ There is no separate About page to edit.
 
 `/admin/work` → **New project**. The form asks six things:
 
-1. **Title** — the slug fills itself in underneath and stays editable.
-2. **Summary** — one or two sentences, the card text.
-3. **Repository URL** and **Live URL** — either may be blank. A link that 404s is
+1. **Title**. The slug fills itself in underneath and stays editable.
+2. **Summary**. One or two sentences, the card text.
+3. **Repository URL** and **Live URL**. Either may be blank. A link that 404s is
    worse than no link.
-4. **Cover image** — drop, paste or click.
-5. **Screenshots** — several at once.
-6. **Technologies** — in order; the first few are what a reader takes away.
+4. **Cover image**. Drop, paste or click.
+5. **Screenshots**. Several at once.
+6. **Technologies**, in order. The first few are what a reader takes away.
 
 Then **Publish now**, and it is on the site. **Save as draft** if it is not ready.
 
