@@ -37,6 +37,75 @@ function Photo({ media }: { media?: Media | null }) {
     </figure>
   ) : null
 }
+/**
+ * Screenshots, as the output of a command.
+ *
+ * Deliberately NOT the minimal theme's crooked stack and NOT the desktop
+ * theme's viewer window. This theme has no windows and no paper: it has a
+ * scrollback buffer. So a set of screenshots is a directory listing followed
+ * by one `open` per file, with the image where the output would be and the
+ * caption where a comment would be. The dimensions on the listing are read off
+ * the record, which is the only reason they are worth printing.
+ *
+ * No client JavaScript, in a theme whose only client state is the prompt.
+ */
+function fileName(url: string) {
+  const last = url.split('?')[0].split('/').pop()
+  return last && last.length > 0 ? last : 'screenshot'
+}
+
+function Screenshots({ images, slug }: { images: Media[]; slug: string }) {
+  const unique = images.filter(
+    (image, index) =>
+      images.findIndex((other) => other.url === image.url) === index
+  )
+  if (unique.length === 0) return null
+
+  const dir = `~/work/${slug}/screenshots`
+
+  return (
+    <section className="terminal-shots" aria-label="Screenshots">
+      <p className="terminal-echo">
+        <span aria-hidden>$ </span>ls -l {dir}
+      </p>
+      <pre className="terminal-shots-listing">
+        {unique
+          .map(
+            (media) =>
+              `${media.width}x${media.height}`.padEnd(11, ' ') +
+              fileName(media.url)
+          )
+          .join('\n')}
+      </pre>
+      {unique.map((media) => (
+        <figure key={media.url} className="terminal-shot">
+          <p className="terminal-echo">
+            <span aria-hidden>$ </span>open {fileName(media.url)}
+          </p>
+          <Link href={media.url}>
+            <Image
+              src={media.url}
+              alt={media.alt}
+              width={media.width}
+              height={media.height}
+              sizes="(min-width: 60rem) 48rem, 100vw"
+              placeholder={media.blurDataURL ? 'blur' : 'empty'}
+              blurDataURL={media.blurDataURL ?? undefined}
+              loading="lazy"
+            />
+          </Link>
+          {media.caption && (
+            <figcaption>
+              <span aria-hidden># </span>
+              {media.caption}
+            </figcaption>
+          )}
+        </figure>
+      ))}
+    </section>
+  )
+}
+
 function ProfileLinks({ profile }: { profile: Profile }) {
   return (
     <ul className="terminal-links">
@@ -243,9 +312,7 @@ export function WorkItem({
       {tech.length > 0 && (
         <p>Built with: {tech.map((item) => item.name).join(', ')}</p>
       )}
-      {work.gallery?.map((media) => (
-        <Photo key={media.url} media={media} />
-      ))}
+      <Screenshots images={work.gallery ?? []} slug={work.slug} />
       <nav aria-label="More work" className="terminal-links">
         {adjacent?.prev && (
           <Link href={`/work/${adjacent.prev.slug}`}>

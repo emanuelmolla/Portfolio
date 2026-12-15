@@ -216,6 +216,52 @@ html[data-theme='clean'][data-scheme='dark'] {
 .clean-shell .clean-gallery[open] summary {
   margin-bottom: 1.5rem;
 }
+
+/* ------------------------------------------------------------- plates --- */
+/* The crooked stack of extra screenshots. Rotation and horizontal nudge are
+   Tailwind utilities on the element (static strings, so they compile); what
+   lives here is everything the utilities would only make noisier: the paper
+   edge, the lift, and the rule that the whole thing goes flat on a phone,
+   where a tilted image just loses width it cannot spare. */
+.clean-shell .clean-plate-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2.75rem;
+  padding-block: 0.5rem 1rem;
+}
+.clean-shell .clean-plate {
+  transform-origin: center;
+}
+.clean-shell .clean-plate img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--rule);
+  border-radius: 0.3rem;
+  background: var(--raised);
+  /* Two shadows: a tight one for the paper edge, a wide soft one for the
+     distance off the page. One shadow doing both reads as a glow. */
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.06),
+    0 10px 28px -14px rgb(0 0 0 / 0.3);
+}
+.clean-shell .clean-plate figcaption {
+  margin-top: 0.75rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  max-width: 54ch;
+}
+@media (max-width: 639px) {
+  .clean-shell .clean-plate {
+    transform: none !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .clean-shell .clean-plate {
+    transition: none;
+  }
+}
 .clean-shell .clean-experience {
   padding-top: 4.5rem;
 }

@@ -53,6 +53,55 @@ function Photo({
     </figure>
   )
 }
+/**
+ * Screenshots, as numbered diagrams in an analysis notebook.
+ *
+ * Deliberately NOT the minimal theme's crooked photo stack, NOT the desktop
+ * theme's viewer window and NOT the terminal's command output. This theme is a
+ * clubroom: folios, scoresheets, a game annotated after the fact. A book of
+ * annotated games numbers its diagrams and sets the comment underneath in the
+ * annotator's voice, so that is what a set of screenshots is here. The number
+ * sits on a brass tab because every other index in this theme does.
+ *
+ * Server-rendered, no state. Picking one out is the browser's job, not ours.
+ */
+function Diagrams({ images }: { images: Media[] }) {
+  const unique = images.filter(
+    (image, index) =>
+      images.findIndex((other) => other.url === image.url) === index
+  )
+  if (unique.length === 0) return null
+
+  return (
+    <section className="chess-gallery" aria-label="Diagrams">
+      <span className="chess-eyebrow">
+        {unique.length === 1 ? '1 diagram' : `${unique.length} diagrams`}
+      </span>
+      <h2>A closer look</h2>
+      <ol className="chess-diagrams">
+        {unique.map((media, i) => (
+          <li className="chess-diagram" key={`${media.url}-${i}`}>
+            <figure>
+              <span className="chess-diagram-number" aria-hidden>
+                {i + 1}
+              </span>
+              <Image
+                src={media.url}
+                alt={media.alt}
+                width={media.width}
+                height={media.height}
+                sizes="(min-width: 1000px) 440px, 90vw"
+                placeholder={media.blurDataURL ? 'blur' : 'empty'}
+                blurDataURL={media.blurDataURL ?? undefined}
+              />
+              {media.caption && <figcaption>{media.caption}</figcaption>}
+            </figure>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
 function Heading({
   label,
   title,
@@ -418,14 +467,7 @@ export function WorkItem({
                 : work.tags
           }
         />
-        {(work.gallery?.length ?? 0) > 0 && (
-          <section className="chess-gallery">
-            <h2>A closer look</h2>
-            {(work.gallery ?? []).map((media, i) => (
-              <Photo media={media} key={`${media.url}-${i}`} />
-            ))}
-          </section>
-        )}
+        <Diagrams images={work.gallery ?? []} />
       </article>
       {(adjacent?.prev || adjacent?.next) && (
         <nav aria-label="Other projects" className="chess-adjacent">

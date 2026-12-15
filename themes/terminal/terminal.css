@@ -205,3 +205,37 @@ html[data-scheme='light'] .terminal-shell {
     padding: 0.75rem;
   }
 }
+
+/* ------------------------------------------------------------- screenshots --- */
+/* The gallery is printed output, not a widget: a listing, then one `open` per
+   file. Everything here exists to keep it looking like scrollback, which means
+   no cards, no rounded corners and no shadow. */
+.terminal-shots {
+  margin: 1.5rem 0;
+  max-width: 80ch;
+}
+.terminal-shots-listing {
+  white-space: pre-wrap;
+  color: var(--muted);
+  border-left: 2px solid var(--rule);
+  padding-left: 0.75rem;
+}
+.terminal-shot {
+  margin: 1.5rem 0 2rem;
+}
+.terminal-shot .terminal-echo {
+  margin-bottom: 0.5rem;
+}
+.terminal-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--rule);
+  /* A screenshot is data the terminal printed, so it gets the same dim frame
+     as a code block rather than a frame of its own. */
+  background: var(--raised);
+}
+.terminal-shot figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+}
