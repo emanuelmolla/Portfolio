@@ -102,15 +102,23 @@ const FOLDER = 'portfolio'
  * 16px wide: large enough to carry the colours, small enough that the data URI
  * stays under a kilobyte and can sit in the HTML without paying for itself twice.
  */
-export async function blurPlaceholder(secureUrl: string): Promise<string | null> {
+export function blurUrl(secureUrl: string): string | null {
   const marker = '/image/upload/'
   const at = secureUrl.indexOf(marker)
+  // Not a Cloudinary delivery URL: a path in public/, or whatever was pasted in.
+  // There is nothing to ask for a thumbnail from, so there is no placeholder.
   if (at === -1) return null
 
-  const transformed =
+  return (
     secureUrl.slice(0, at + marker.length) +
     'w_16,c_scale,e_blur:400,q_40,f_jpg/' +
     secureUrl.slice(at + marker.length)
+  )
+}
+
+export async function blurPlaceholder(secureUrl: string): Promise<string | null> {
+  const transformed = blurUrl(secureUrl)
+  if (!transformed) return null
 
   try {
     const response = await fetch(transformed, { signal: AbortSignal.timeout(10_000) })
