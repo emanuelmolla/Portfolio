@@ -1,7 +1,10 @@
 'use server'
 
 import { redirect } from 'next/navigation'
-import { PageModel, zPage } from '@/lib/models'
+import { eq } from 'drizzle-orm'
+import { db } from '@/lib/db'
+import { pages, zPageInsert } from '@/lib/schema'
+import { isUuid, readPage } from '@/lib/admin/read'
 import { TAGS } from '@/lib/content/_util'
 import {
   body,
@@ -34,10 +37,10 @@ export async function savePage(_prev: ActionState, formData: FormData): Promise<
 
   const id = String(formData.get('id') ?? '').trim()
 
-  const existing = id ? await PageModel.findById(id) : null
+  const existing = id ? await readPage(id) : null
   if (id && !existing) return { ok: false, error: 'That page no longer exists.' }
 
-  const parsed = zPage.safeParse({
+  const parsed = zPageInsert.safeParse({
     slug: text(formData, 'slug'),
     title: text(formData, 'title'),
     body: body(formData, 'body'),
@@ -64,12 +67,17 @@ export async function savePage(_prev: ActionState, formData: FormData): Promise<
       ''
     )
 
-    const doc = existing ?? new PageModel({})
-    Object.assign(doc, parsed.data, { previousSlugs })
-    await doc.save()
+    const database = await db()
+    const values = { ...parsed.data, previousSlugs }
+
+    if (existing) {
+      await database.update(pages).set(values).where(eq(pages.id, existing.id))
+    } else {
+      const [row] = await database.insert(pages).values(values).returning({ id: pages.id })
+      created = row!.id
+    }
 
     revalidate(TAGS.page)
-    if (!id) created = String(doc._id)
   } catch (err) {
     return writeError(err)
   }
@@ -84,7 +92,7 @@ export async function deletePage(formData: FormData): Promise<void> {
   if (blocked) throw new Error(blocked.error ?? 'Not allowed')
 
   const id = String(formData.get('id') ?? '')
-  if (id) await PageModel.deleteOne({ _id: id })
+  if (isUuid(id)) await (await db()).delete(pages).where(eq(pages.id, id))
 
   revalidate(TAGS.page)
   redirect('/admin/pages')

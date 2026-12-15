@@ -2,7 +2,10 @@
 
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { MessageModel } from '@/lib/models'
+import { eq } from 'drizzle-orm'
+import { db } from '@/lib/db'
+import { messages } from '@/lib/schema'
+import { isUuid } from '@/lib/admin/read'
 import { guard } from '@/lib/admin/mutations'
 
 /**
@@ -18,9 +21,9 @@ async function update(formData: FormData, patch: Record<string, boolean>): Promi
   if (blocked) throw new Error(blocked.error ?? 'Not allowed')
 
   const id = String(formData.get('id') ?? '')
-  if (!id) return
+  if (!isUuid(id)) return
 
-  await MessageModel.updateOne({ _id: id }, { $set: patch })
+  await (await db()).update(messages).set(patch).where(eq(messages.id, id))
 
   // The layout too, because the unread count lives there.
   revalidatePath('/admin', 'layout')
@@ -49,7 +52,7 @@ export async function deleteMessage(formData: FormData): Promise<void> {
   if (blocked) throw new Error(blocked.error ?? 'Not allowed')
 
   const id = String(formData.get('id') ?? '')
-  if (id) await MessageModel.deleteOne({ _id: id })
+  if (isUuid(id)) await (await db()).delete(messages).where(eq(messages.id, id))
 
   revalidatePath('/admin', 'layout')
   redirect('/admin/messages')
