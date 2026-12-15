@@ -12,8 +12,8 @@ import {
   primaryKey,
   text,
   timestamp,
-  uniqueIndex,
   uuid,
+  type AnyPgColumn,
 } from 'drizzle-orm/pg-core'
 import {
   AVAILABILITY,
@@ -182,7 +182,7 @@ export const work = pgTable(
      * Circular with posts.relatedWorkId, and that is fine: both are nullable, so
      * Postgres checks on write and neither insert needs the other to exist.
      */
-    relatedPostId: uuid().references((): any => posts.id, { onDelete: 'set null' }),
+    relatedPostId: uuid().references((): AnyPgColumn => posts.id, { onDelete: 'set null' }),
 
     seo: jsonb().$type<Seo>().notNull().default(EMPTY_SEO),
     createdAt: createdAt(),
@@ -220,7 +220,7 @@ export const posts = pgTable(
     /** Recomputed in lib/admin/mutations.ts on every body change. */
     readingMinutes: integer().notNull().default(0),
     featuredOrder: integer(),
-    relatedWorkId: uuid().references((): any => work.id, { onDelete: 'set null' }),
+    relatedWorkId: uuid().references((): AnyPgColumn => work.id, { onDelete: 'set null' }),
     canonicalUrl: text(),
     /**
      * Was stats.{views,likes}. Flattened because nothing reads it as an object

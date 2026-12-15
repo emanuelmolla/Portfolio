@@ -56,7 +56,10 @@ function log(action: string, detail: string) {
  * trigger owns it.
  */
 function insertable<T extends { id?: string; createdAt?: Date; updatedAt?: Date }>(row: T) {
-  const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...rest } = row
+  const rest = { ...row }
+  delete rest.id
+  delete rest.createdAt
+  delete rest.updatedAt
   return rest
 }
 
