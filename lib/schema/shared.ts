@@ -52,12 +52,59 @@ export const zSeo = z.object({
 })
 export type Seo = z.infer<typeof zSeo>
 
-/* ----------------------------------------------------------------- link --- */
+/**
+ * The column default, spelled out.
+ *
+ * `'{}'::jsonb` would type-check and then hand the read layer a Seo whose every
+ * field is undefined, which is how `seo.noindex` becomes a silent false-ish
+ * instead of a real false. TypeScript enforces that this object stays complete
+ * as the schema grows.
+ */
+export const EMPTY_SEO: Seo = {
+  title: null,
+  description: null,
+  ogImage: null,
+  canonicalUrl: null,
+  noindex: false,
+}
+
+/* ------------------------------------------------------------ enum values --- */
 
 /**
- * The kinds are declared as a pgEnum in ./tables.ts and read back here, so the
- * list exists once. Links live inside jsonb, so this schema is what enforces it.
+ * Every enum's values, declared once, here.
+ *
+ * ./tables.ts feeds these straight into pgEnum and the schemas below feed them
+ * into z.enum, so one list generates the Postgres type, the TypeScript union and
+ * the validator. The admin's <select> options read the same arrays.
+ *
+ * They live in this file rather than next to the tables because the value
+ * objects in jsonb need them too, and a jsonb column has no Postgres enum to
+ * borrow from: `kind` on a link is enforced by zod alone.
  */
+
+export const PUBLISH_STATUS = ['draft', 'published'] as const
+export const PAGE_STATUS = ['draft', 'published', 'unlisted'] as const
+export const WORK_KINDS = ['software', 'writing', 'photo', 'chess', 'other'] as const
+export const LIFECYCLE = ['active', 'shipped', 'archived', 'experiment'] as const
+export const DATE_PRECISION = ['day', 'month', 'year'] as const
+export const SECTIONS = [
+  'work',
+  'education',
+  'coop',
+  'award',
+  'certificate',
+  'volunteer',
+] as const
+export const SORT_MODES = ['date-desc', 'alpha'] as const
+export const TECH_CATEGORIES = [
+  'Language',
+  'Framework',
+  'Database',
+  'Infrastructure',
+  'Tool',
+] as const
+export const AVAILABILITY = ['open', 'selective', 'not-looking'] as const
+export const BODY_FORMATS = ['markdown'] as const
 export const LINK_KINDS = [
   'repo',
   'live',
@@ -130,8 +177,6 @@ export const zLocation = z.object({
   region: z.string().nullable().default(null),
   country: z.string().min(1, 'Which country?'),
 })
-
-export const AVAILABILITY = ['open', 'selective', 'not-looking'] as const
 
 export const zAvailability = z.object({
   status: z.enum(AVAILABILITY).default('not-looking'),
@@ -218,15 +263,6 @@ export const zTags = z
   .array(z.string())
   .default([])
   .transform((tags) => Array.from(new Set(tags.map(normalizeTag).filter(Boolean))))
-
-/**
- * status and publishedAt are SEPARATE fields, deliberately. Overloading
- * "publishedAt is null means draft" makes scheduled publishing impossible and
- * cannot distinguish "never published" from "unpublished". Every mature CMS
- * keeps them apart.
- */
-export const PUBLISH_STATUS = ['draft', 'published'] as const
-export type PublishStatus = (typeof PUBLISH_STATUS)[number]
 
 /** The largest resume upload accepted. No resume is bigger. */
 export const MAX_RESUME_BYTES = 5 * 1024 * 1024

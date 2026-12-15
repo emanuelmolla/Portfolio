@@ -15,7 +15,26 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
-import type { Interest, Link, Media, ProfileLink, Seo, WorkDetails } from './shared'
+import {
+  AVAILABILITY,
+  BODY_FORMATS,
+  DATE_PRECISION,
+  EMPTY_SEO,
+  LIFECYCLE,
+  LINK_KINDS,
+  PAGE_STATUS,
+  PUBLISH_STATUS,
+  SECTIONS,
+  SORT_MODES,
+  TECH_CATEGORIES,
+  WORK_KINDS,
+  type Interest,
+  type Link,
+  type Media,
+  type ProfileLink,
+  type Seo,
+  type WorkDetails,
+} from './shared'
 
 /**
  * Every table, every enum, every relation. The single source of truth.
@@ -40,50 +59,24 @@ import type { Interest, Link, Media, ProfileLink, Seo, WorkDetails } from './sha
  * friction worth having — an enum value is a product decision, not a typo.
  */
 
-export const publishStatus = pgEnum('publish_status', ['draft', 'published'])
-export const pageStatus = pgEnum('page_status', ['draft', 'published', 'unlisted'])
-export const workKind = pgEnum('work_kind', ['software', 'writing', 'photo', 'chess', 'other'])
-export const lifecycle = pgEnum('lifecycle', ['active', 'shipped', 'archived', 'experiment'])
-export const datePrecision = pgEnum('date_precision', ['day', 'month', 'year'])
-export const experienceSection = pgEnum('experience_section', [
-  'work',
-  'education',
-  'coop',
-  'award',
-  'certificate',
-  'volunteer',
-])
-export const sortMode = pgEnum('sort_mode', ['date-desc', 'alpha'])
-export const techCategory = pgEnum('tech_category', [
-  'Language',
-  'Framework',
-  'Database',
-  'Infrastructure',
-  'Tool',
-])
-export const availability = pgEnum('availability', ['open', 'selective', 'not-looking'])
+export const publishStatus = pgEnum('publish_status', PUBLISH_STATUS)
+export const pageStatus = pgEnum('page_status', PAGE_STATUS)
+export const workKind = pgEnum('work_kind', WORK_KINDS)
+export const lifecycle = pgEnum('lifecycle', LIFECYCLE)
+export const datePrecision = pgEnum('date_precision', DATE_PRECISION)
+export const experienceSection = pgEnum('experience_section', SECTIONS)
+export const sortMode = pgEnum('sort_mode', SORT_MODES)
+export const techCategory = pgEnum('tech_category', TECH_CATEGORIES)
+export const availability = pgEnum('availability', AVAILABILITY)
 
 /**
  * Declared as a pgEnum even though no column uses it: links live inside jsonb
  * arrays, so the value is enforced by zod. Declaring it here anyway means one
  * list generates both, which is the rule this file exists to keep.
  */
-export const linkKind = pgEnum('link_kind', [
-  'repo',
-  'live',
-  'demo',
-  'writeup',
-  'pr',
-  'github',
-  'linkedin',
-  'email',
-  'x',
-  'lichess',
-  'resume',
-  'other',
-])
+export const linkKind = pgEnum('link_kind', LINK_KINDS)
 
-export const bodyFormat = pgEnum('body_format', ['markdown'])
+export const bodyFormat = pgEnum('body_format', BODY_FORMATS)
 
 /* --------------------------------------------------------------- shared --- */
 
@@ -191,7 +184,7 @@ export const work = pgTable(
      */
     relatedPostId: uuid().references((): any => posts.id, { onDelete: 'set null' }),
 
-    seo: jsonb().$type<Seo>().notNull().default({}),
+    seo: jsonb().$type<Seo>().notNull().default(EMPTY_SEO),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -235,7 +228,7 @@ export const posts = pgTable(
      */
     views: integer().notNull().default(0),
     likes: integer().notNull().default(0),
-    seo: jsonb().$type<Seo>().notNull().default({}),
+    seo: jsonb().$type<Seo>().notNull().default(EMPTY_SEO),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -347,7 +340,7 @@ export const pages = pgTable(
     inNav: boolean().notNull().default(false),
     navOrder: integer().notNull().default(0),
     showUpdatedAt: boolean().notNull().default(false),
-    seo: jsonb().$type<Seo>().notNull().default({}),
+    seo: jsonb().$type<Seo>().notNull().default(EMPTY_SEO),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -454,7 +447,7 @@ export const profile = pgTable(
     knowsAbout: text().array().notNull().default(sql`'{}'`),
     knowsLanguage: text().array().notNull().default(sql`'{}'`),
     inLanguage: text().notNull().default('en'),
-    seo: jsonb().$type<Seo>().notNull().default({}),
+    seo: jsonb().$type<Seo>().notNull().default(EMPTY_SEO),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -565,18 +558,3 @@ export type SortMode = (typeof sortMode.enumValues)[number]
 export type TechCategory = (typeof techCategory.enumValues)[number]
 export type Availability = (typeof availability.enumValues)[number]
 export type LinkKind = (typeof linkKind.enumValues)[number]
-
-/* -------------------------------------------------- enum value re-exports --- */
-
-/** For <select> options in the admin. One list, used by both halves. */
-export const PUBLISH_STATUS = publishStatus.enumValues
-export const PAGE_STATUS = pageStatus.enumValues
-export const WORK_KINDS = workKind.enumValues
-export const LIFECYCLE = lifecycle.enumValues
-export const DATE_PRECISION = datePrecision.enumValues
-export const SECTIONS = experienceSection.enumValues
-export const SORT_MODES = sortMode.enumValues
-export const TECH_CATEGORIES = techCategory.enumValues
-export const AVAILABILITY = availability.enumValues
-export const LINK_KINDS = linkKind.enumValues
-export const BODY_FORMATS = bodyFormat.enumValues

@@ -1,6 +1,6 @@
 {
   "id": "0cb0d6cd-7b41-4a4b-9a5a-2d9b0a7f4e01",
-  "prevId": "e1ee10ed-b4f4-463e-b89e-392c219a0ca3",
+  "prevId": "92f2887d-6c47-4574-aa07-63586bce8073",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -498,7 +498,7 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true,
-          "default": "'{}'::jsonb"
+          "default": "'{\"title\":null,\"description\":null,\"ogImage\":null,\"canonicalUrl\":null,\"noindex\":false}'::jsonb"
         },
         "created_at": {
           "name": "created_at",
@@ -696,7 +696,7 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true,
-          "default": "'{}'::jsonb"
+          "default": "'{\"title\":null,\"description\":null,\"ogImage\":null,\"canonicalUrl\":null,\"noindex\":false}'::jsonb"
         },
         "created_at": {
           "name": "created_at",
@@ -912,7 +912,7 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true,
-          "default": "'{}'::jsonb"
+          "default": "'{\"title\":null,\"description\":null,\"ogImage\":null,\"canonicalUrl\":null,\"noindex\":false}'::jsonb"
         },
         "created_at": {
           "name": "created_at",
@@ -1454,7 +1454,7 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true,
-          "default": "'{}'::jsonb"
+          "default": "'{\"title\":null,\"description\":null,\"ogImage\":null,\"canonicalUrl\":null,\"noindex\":false}'::jsonb"
         },
         "created_at": {
           "name": "created_at",

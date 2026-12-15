@@ -1,5 +1,5 @@
 {
-  "id": "e1ee10ed-b4f4-463e-b89e-392c219a0ca3",
+  "id": "92f2887d-6c47-4574-aa07-63586bce8073",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -498,7 +498,7 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true,
-          "default": "'{}'::jsonb"
+          "default": "'{\"title\":null,\"description\":null,\"ogImage\":null,\"canonicalUrl\":null,\"noindex\":false}'::jsonb"
         },
         "created_at": {
           "name": "created_at",
@@ -696,7 +696,7 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true,
-          "default": "'{}'::jsonb"
+          "default": "'{\"title\":null,\"description\":null,\"ogImage\":null,\"canonicalUrl\":null,\"noindex\":false}'::jsonb"
         },
         "created_at": {
           "name": "created_at",
@@ -912,7 +912,7 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true,
-          "default": "'{}'::jsonb"
+          "default": "'{\"title\":null,\"description\":null,\"ogImage\":null,\"canonicalUrl\":null,\"noindex\":false}'::jsonb"
         },
         "created_at": {
           "name": "created_at",
@@ -1454,7 +1454,7 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true,
-          "default": "'{}'::jsonb"
+          "default": "'{\"title\":null,\"description\":null,\"ogImage\":null,\"canonicalUrl\":null,\"noindex\":false}'::jsonb"
         },
         "created_at": {
           "name": "created_at",

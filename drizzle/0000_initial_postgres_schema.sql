@@ -69,7 +69,7 @@ CREATE TABLE "pages" (
 	"in_nav" boolean DEFAULT false NOT NULL,
 	"nav_order" integer DEFAULT 0 NOT NULL,
 	"show_updated_at" boolean DEFAULT false NOT NULL,
-	"seo" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	"seo" jsonb DEFAULT '{"title":null,"description":null,"ogImage":null,"canonicalUrl":null,"noindex":false}'::jsonb NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "pages_slug_unique" UNIQUE("slug")
@@ -93,7 +93,7 @@ CREATE TABLE "posts" (
 	"canonical_url" text,
 	"views" integer DEFAULT 0 NOT NULL,
 	"likes" integer DEFAULT 0 NOT NULL,
-	"seo" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	"seo" jsonb DEFAULT '{"title":null,"description":null,"ogImage":null,"canonicalUrl":null,"noindex":false}'::jsonb NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "posts_slug_unique" UNIQUE("slug")
@@ -116,7 +116,7 @@ CREATE TABLE "profile" (
 	"knows_about" text[] DEFAULT '{}' NOT NULL,
 	"knows_language" text[] DEFAULT '{}' NOT NULL,
 	"in_language" text DEFAULT 'en' NOT NULL,
-	"seo" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	"seo" jsonb DEFAULT '{"title":null,"description":null,"ogImage":null,"canonicalUrl":null,"noindex":false}'::jsonb NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "profile_singleton_check" CHECK ("profile"."id" = 'current')
@@ -200,7 +200,7 @@ CREATE TABLE "work" (
 	"gallery" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"details" jsonb,
 	"related_post_id" uuid,
-	"seo" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	"seo" jsonb DEFAULT '{"title":null,"description":null,"ogImage":null,"canonicalUrl":null,"noindex":false}'::jsonb NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "work_slug_unique" UNIQUE("slug")
