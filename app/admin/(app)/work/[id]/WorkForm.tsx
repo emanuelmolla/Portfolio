@@ -6,7 +6,7 @@ import { FormShell } from '@/components/admin/FormShell'
 import { MarkdownEditor } from '@/components/admin/MarkdownEditor'
 import { SlugField } from '@/components/admin/SlugField'
 import { DeleteButton } from '@/components/admin/DeleteButton'
-import { ImageFields } from '@/components/admin/ImageFields'
+import { ImageFields, type ImageValue } from '@/components/admin/ImageFields'
 import { GalleryRows, type GalleryItem } from '@/components/admin/GalleryRows'
 import { PreviewLink } from '@/components/admin/PreviewLink'
 import { LinkRows, type LinkRow } from '@/components/admin/LinkRows'
@@ -49,13 +49,7 @@ export interface WorkFormValues {
   tags: string[]
   links: LinkRow[]
   relatedPostRef: string | null
-  coverImage: {
-    url: string
-    alt: string
-    width: number
-    height: number
-    caption: string | null
-  } | null
+  coverImage: ImageValue | null
   gallery: GalleryItem[]
   details: Record<string, unknown> | null
   seo: {

@@ -91,6 +91,7 @@ export default async function EditWorkPage({ params }: { params: Promise<{ id: s
               width: work.coverImage.width,
               height: work.coverImage.height,
               caption: work.coverImage.caption,
+              blurDataURL: work.coverImage.blurDataURL ?? null,
             }
           : null,
         gallery: (work.gallery ?? []).map((m) => ({
@@ -99,6 +100,7 @@ export default async function EditWorkPage({ params }: { params: Promise<{ id: s
           width: m.width,
           height: m.height,
           caption: m.caption,
+          blurDataURL: m.blurDataURL ?? null,
         })),
         details: (work.details as Record<string, unknown> | null) ?? null,
         seo: {

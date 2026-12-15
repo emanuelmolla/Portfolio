@@ -250,11 +250,16 @@ export function parseMedia(
  * accepts a hand-written body.
  */
 export function blurFrom(fd: FormData, key: string): string | null {
-  const value = raw(fd, key).trim()
-  if (!value) return null
-  if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value)) return null
+  return sanitizeBlur(raw(fd, key))
+}
+
+/** The same check, for a value already pulled out of a parallel-array row. */
+export function sanitizeBlur(value: string | null | undefined): string | null {
+  const trimmed = (value ?? '').trim()
+  if (!trimmed) return null
+  if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(trimmed)) return null
   // 8KB of base64 is four times what the generator will ever emit.
-  return value.length > 8192 ? null : value
+  return trimmed.length > 8192 ? null : trimmed
 }
 
 /** Every value posted under one name. Multi-selects and checkbox groups. */

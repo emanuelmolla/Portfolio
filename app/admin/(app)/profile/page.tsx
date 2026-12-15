@@ -55,6 +55,7 @@ export default async function ProfilePage() {
               width: profile.avatar.width,
               height: profile.avatar.height,
               caption: profile.avatar.caption,
+              blurDataURL: profile.avatar.blurDataURL ?? null,
             }
           : null,
         links: (profile.links ?? []).map((link) => ({

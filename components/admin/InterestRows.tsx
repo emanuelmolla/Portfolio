@@ -1,6 +1,17 @@
 'use client'
 
 import { useState } from 'react'
+import {
+  EmptyRows,
+  ROW_CLASS,
+  RowControls,
+  RowsHeader,
+  moveItem,
+  nextKey,
+  useDragReorder,
+  withKeys,
+  type Keyed,
+} from './RowList'
 
 /**
  * Things he does that are not work, edited as rows.
@@ -8,11 +19,11 @@ import { useState } from 'react'
  * Same parallel-array contract as LinkRows: every row renders every input,
  * including blank ones, or the columns come apart on read.
  *
- * This exists because adding `interests` to the Profile model without an editor
- * would have been worse than not adding it at all. The save action parses the
- * whole profile and assigns the result, so a field the form does not submit comes
- * back from zod as its default and overwrites what was there. The first profile
- * save would have silently deleted them.
+ * This exists because adding `interests` to the profile without an editor would
+ * have been worse than not adding it at all. The save action parses the whole
+ * profile and assigns the result, so a field the form does not submit comes back
+ * from zod as its default and overwrites what was there. The first profile save
+ * would have silently deleted them.
  */
 
 export interface InterestItem {
@@ -21,11 +32,7 @@ export interface InterestItem {
   url: string | null
 }
 
-interface Keyed extends InterestItem {
-  key: number
-}
-
-let counter = 0
+type Row = InterestItem & Keyed
 
 export function InterestRows({
   name = 'interest',
@@ -34,51 +41,37 @@ export function InterestRows({
   name?: string
   defaultValue?: readonly InterestItem[]
 }) {
-  const [rows, setRows] = useState<Keyed[]>(() =>
-    defaultValue.map((r) => ({ ...r, key: (counter += 1) }))
-  )
+  const [rows, setRows] = useState<Row[]>(() => withKeys(defaultValue))
 
-  const move = (key: number, delta: number) =>
-    setRows((c) => {
-      const i = c.findIndex((r) => r.key === key)
-      const t = i + delta
-      if (i === -1 || t < 0 || t >= c.length) return c
-      const next = [...c]
-      const [item] = next.splice(i, 1)
-      next.splice(t, 0, item)
-      return next
-    })
+  const move = (from: number, to: number) => setRows((current) => moveItem(current, from, to))
+  const { rowProps, handleProps } = useDragReorder(move)
 
   return (
     <div>
-      <div className="mb-1.5 flex items-baseline justify-between gap-3">
-        <span className="a-label">Outside work</span>
+      <RowsHeader
+        label="Outside work"
+        hint="Shown on /about. The link is optional and makes the name clickable, which is the point of having one: a chess profile is something a reader can go and look at."
+      >
         <button
           type="button"
           className="a-btn a-btn-sm"
           onClick={() =>
-            setRows((c) => [...c, { key: (counter += 1), name: '', note: '', url: '' }])
+            setRows((current) => [...current, { key: nextKey(), name: '', note: '', url: '' }])
           }
         >
           Add
         </button>
-      </div>
-
-      <p className="a-hint mb-2">
-        Shown on /about. The link is optional and makes the name clickable, which is the point of
-        having one: a chess profile is something a reader can go and look at.
-      </p>
+      </RowsHeader>
 
       {rows.length === 0 ? (
-        <p className="a-hint rounded border border-dashed border-[var(--a-line-strong)] px-3 py-4">
-          Nothing listed. The section is hidden entirely when this is empty.
-        </p>
+        <EmptyRows>Nothing listed. The section is hidden entirely when this is empty.</EmptyRows>
       ) : (
         <ul className="grid gap-2">
           {rows.map((row, index) => (
             <li
               key={row.key}
-              className="grid gap-2 rounded border border-[var(--a-line)] bg-[var(--a-panel-2)] p-2 sm:grid-cols-[10rem_minmax(0,1fr)_auto]"
+              {...rowProps(index)}
+              className={`${ROW_CLASS} grid gap-2 sm:grid-cols-[10rem_minmax(0,1fr)_auto]`}
             >
               <input
                 name={`${name}.name`}
@@ -103,34 +96,14 @@ export function InterestRows({
                   className="a-input a-mono"
                 />
               </div>
-              <div className="flex items-start gap-1">
-                <button
-                  type="button"
-                  onClick={() => move(row.key, -1)}
-                  disabled={index === 0}
-                  aria-label="Move up"
-                  className="a-btn a-btn-sm a-btn-ghost"
-                >
-                  {'↑'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => move(row.key, 1)}
-                  disabled={index === rows.length - 1}
-                  aria-label="Move down"
-                  className="a-btn a-btn-sm a-btn-ghost"
-                >
-                  {'↓'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRows((c) => c.filter((r) => r.key !== row.key))}
-                  aria-label="Remove"
-                  className="a-btn a-btn-sm a-btn-ghost"
-                >
-                  {'×'}
-                </button>
-              </div>
+              <RowControls
+                index={index}
+                count={rows.length}
+                noun="interest"
+                onMove={move}
+                onRemove={() => setRows((c) => c.filter((r) => r.key !== row.key))}
+                handleProps={handleProps}
+              />
             </li>
           ))}
         </ul>

@@ -1,6 +1,17 @@
 'use client'
 
 import { useState } from 'react'
+import {
+  EmptyRows,
+  ROW_CLASS,
+  RowControls,
+  RowsHeader,
+  moveItem,
+  nextKey,
+  useDragReorder,
+  withKeys,
+  type Keyed,
+} from './RowList'
 
 /**
  * Repeatable link rows.
@@ -10,10 +21,13 @@ import { useState } from 'react'
  * indexed names like link[2].url, means renumbering every row after the one that
  * was removed, which is bookkeeping that exists only to be got wrong.
  *
- * The consequence: every row must render every input, including blank ones, or the
- * columns come apart. Which is also why `visible` is a select and not a checkbox.
- * An unchecked checkbox submits NOTHING, so one hidden row would shift every
- * following row's flag up by one. A select always submits a value.
+ * The consequence: every row must render every input, including blank ones, or
+ * the columns come apart. Which is also why `visible` is a select and not a
+ * checkbox. An unchecked checkbox submits NOTHING, so one hidden row would shift
+ * every following row's flag up by one. A select always submits a value.
+ *
+ * Reordering is drag or arrows, both from RowList, shared with the other three
+ * row controls.
  */
 
 export interface LinkRow {
@@ -24,15 +38,7 @@ export interface LinkRow {
   visible?: boolean
 }
 
-interface Keyed extends LinkRow {
-  key: number
-}
-
-let counter = 0
-function nextKey(): number {
-  counter += 1
-  return counter
-}
+type Row = LinkRow & Keyed
 
 export function LinkRows({
   name = 'link',
@@ -48,57 +54,34 @@ export function LinkRows({
   withHandle?: boolean
   hint?: string
 }) {
-  const [rows, setRows] = useState<Keyed[]>(() =>
-    defaultValue.map((row) => ({ ...row, key: nextKey() }))
-  )
+  const [rows, setRows] = useState<Row[]>(() => withKeys(defaultValue))
+
+  const move = (from: number, to: number) => setRows((current) => moveItem(current, from, to))
+  const { rowProps, handleProps } = useDragReorder(move)
 
   const add = () =>
     setRows((current) => [
       ...current,
-      {
-        key: nextKey(),
-        kind: kinds[0] ?? 'other',
-        label: '',
-        url: '',
-        handle: '',
-        visible: true,
-      },
+      { key: nextKey(), kind: kinds[0] ?? 'other', label: '', url: '', handle: '', visible: true },
     ])
-
-  const remove = (key: number) => setRows((current) => current.filter((row) => row.key !== key))
-
-  const move = (key: number, delta: number) =>
-    setRows((current) => {
-      const index = current.findIndex((row) => row.key === key)
-      const target = index + delta
-      if (index === -1 || target < 0 || target >= current.length) return current
-      const next = [...current]
-      const [item] = next.splice(index, 1)
-      next.splice(target, 0, item)
-      return next
-    })
 
   return (
     <div>
-      <div className="mb-1.5 flex items-baseline justify-between gap-3">
-        <span className="a-label">Links</span>
+      <RowsHeader label="Links" hint={hint}>
         <button type="button" onClick={add} className="a-btn a-btn-sm">
           Add link
         </button>
-      </div>
-
-      {hint && <p className="a-hint mb-2">{hint}</p>}
+      </RowsHeader>
 
       {rows.length === 0 ? (
-        <p className="a-hint rounded border border-dashed border-[var(--a-line-strong)] px-3 py-4">
-          No links.
-        </p>
+        <EmptyRows>No links.</EmptyRows>
       ) : (
         <ul className="grid gap-2">
           {rows.map((row, index) => (
             <li
               key={row.key}
-              className="grid gap-2 rounded border border-[var(--a-line)] bg-[var(--a-panel-2)] p-2 sm:grid-cols-[8rem_minmax(0,1fr)_auto]"
+              {...rowProps(index)}
+              className={`${ROW_CLASS} grid gap-2 sm:grid-cols-[8rem_minmax(0,1fr)_auto]`}
             >
               <select
                 name={`${name}.kind`}
@@ -157,36 +140,14 @@ export function LinkRows({
                 </div>
               </div>
 
-              {/* Order is row position, not a number to type. The site reads these
-                  top to bottom, so the list is the ordering control. */}
-              <div className="flex items-start gap-1">
-                <button
-                  type="button"
-                  onClick={() => move(row.key, -1)}
-                  disabled={index === 0}
-                  aria-label="Move up"
-                  className="a-btn a-btn-sm a-btn-ghost"
-                >
-                  {'↑'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => move(row.key, 1)}
-                  disabled={index === rows.length - 1}
-                  aria-label="Move down"
-                  className="a-btn a-btn-sm a-btn-ghost"
-                >
-                  {'↓'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => remove(row.key)}
-                  aria-label="Remove link"
-                  className="a-btn a-btn-sm a-btn-ghost"
-                >
-                  {'×'}
-                </button>
-              </div>
+              <RowControls
+                index={index}
+                count={rows.length}
+                noun="link"
+                onMove={move}
+                onRemove={() => setRows((c) => c.filter((r) => r.key !== row.key))}
+                handleProps={handleProps}
+              />
             </li>
           ))}
         </ul>

@@ -57,6 +57,7 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
               width: post.coverImage.width,
               height: post.coverImage.height,
               caption: post.coverImage.caption,
+              blurDataURL: post.coverImage.blurDataURL ?? null,
             }
           : null,
         seo: {

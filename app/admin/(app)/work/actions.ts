@@ -13,6 +13,7 @@ import {
   parseMedia,
   parseSeo,
   rows,
+  sanitizeBlur,
   text,
   tokens,
   zodFieldErrors,
@@ -146,6 +147,7 @@ export async function saveWork(_prev: ActionState, formData: FormData): Promise<
         width: 'gallery.width',
         height: 'gallery.height',
         caption: 'gallery.caption',
+        blurDataURL: 'gallery.blurDataURL',
       },
       'url'
     )
@@ -154,7 +156,7 @@ export async function saveWork(_prev: ActionState, formData: FormData): Promise<
         alt: row.alt || 'Screenshot',
         width: Number(row.width),
         height: Number(row.height),
-        blurDataURL: null,
+        blurDataURL: sanitizeBlur(row.blurDataURL),
         caption: row.caption || null,
       }))
       .filter((m) => Number.isFinite(m.width) && Number.isFinite(m.height) && m.width > 0 && m.height > 0),

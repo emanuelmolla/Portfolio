@@ -2,7 +2,7 @@
 
 import { FormShell } from '@/components/admin/FormShell'
 import { LinkRows, type LinkRow } from '@/components/admin/LinkRows'
-import { ImageFields } from '@/components/admin/ImageFields'
+import { ImageFields, type ImageValue } from '@/components/admin/ImageFields'
 import { InterestRows, type InterestItem } from '@/components/admin/InterestRows'
 import {
   Area,
@@ -23,13 +23,7 @@ export interface ProfileFormValues {
   headline: string
   bio: { short: string; long: string }
   location: { city: string; region: string | null; country: string }
-  avatar: {
-    url: string
-    alt: string
-    width: number
-    height: number
-    caption: string | null
-  } | null
+  avatar: ImageValue | null
   links: LinkRow[]
   availability: { status: string; availableFrom: string; note: string | null }
   resumeUrl: string
