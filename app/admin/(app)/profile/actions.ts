@@ -1,10 +1,11 @@
 'use server'
 
-import { ProfileModel, zProfile } from '@/lib/models'
+import { db } from '@/lib/db'
+import { profile, zProfileInsert } from '@/lib/schema'
 import { TAGS } from '@/lib/content/_util'
 import {
   body,
-  day,
+  dayString,
   optText,
   parseMedia,
   parseSeo,
@@ -18,7 +19,7 @@ import { guard, revalidate, saved, writeError, type ActionState } from '@/lib/ad
 /**
  * The identity singleton.
  *
- * Always _id: 'me', so this is an upsert and there is no create screen, no list
+ * Always id 'current', so this is an upsert and there is no create screen, no list
  * and no delete. That is the whole shape of the record: there is exactly one
  * person this site is about.
  *
@@ -34,7 +35,7 @@ export async function saveProfile(_prev: ActionState, formData: FormData): Promi
   const avatar = parseMedia(formData, 'avatar')
   if ('error' in avatar && avatar.error) return { ok: false, fieldErrors: avatar.error }
 
-  const parsed = zProfile.safeParse({
+  const parsed = zProfileInsert.safeParse({
     name: text(formData, 'name'),
     givenName: text(formData, 'givenName'),
     familyName: text(formData, 'familyName'),
@@ -78,18 +79,17 @@ export async function saveProfile(_prev: ActionState, formData: FormData): Promi
 
     availability: {
       status: text(formData, 'availability.status') || 'not-looking',
-      availableFrom: day(formData, 'availability.availableFrom'),
+      availableFrom: dayString(formData, 'availability.availableFrom'),
       note: optText(formData, 'availability.note'),
     },
 
     resumeUrl: text(formData, 'resumeUrl') || '/resume',
 
     /**
-     * Parsed here for the same reason links are: zProfile gives `interests` a
-     * default of [], and the doc is written with Object.assign, so a field the
-     * form does not send is not "left alone", it is overwritten with the empty
-     * default. Adding a model field without adding it here deletes it on the
-     * next save.
+     * Parsed here for the same reason links are: the column defaults `interests`
+     * to [], and the whole row is written at once, so a field the form does not
+     * send is not "left alone", it is overwritten with the empty default. Adding
+     * a column without adding it here deletes its contents on the next save.
      */
     interests: rows(
       formData,
@@ -113,9 +113,12 @@ export async function saveProfile(_prev: ActionState, formData: FormData): Promi
   try {
     // findById then save, rather than findOneAndUpdate with upsert, so a partial
     // write cannot drop fields the form does not render.
-    const doc = (await ProfileModel.findById('me')) ?? new ProfileModel({ _id: 'me' })
-    Object.assign(doc, parsed.data)
-    await doc.save()
+    const values = { ...parsed.data, id: 'current' as const }
+
+    await (await db())
+      .insert(profile)
+      .values(values)
+      .onConflictDoUpdate({ target: profile.id, set: values })
 
     // Every tag: the profile appears in the shell of every page, so nothing
     // cached is guaranteed to be unaffected by a change to it.

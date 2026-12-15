@@ -1,7 +1,10 @@
 'use server'
 
 import { redirect } from 'next/navigation'
-import { PostModel, zPost } from '@/lib/models'
+import { eq } from 'drizzle-orm'
+import { db } from '@/lib/db'
+import { posts, zPostInsert } from '@/lib/schema'
+import { isUuid, readPost } from '@/lib/admin/read'
 import { TAGS } from '@/lib/content/_util'
 import {
   body,
@@ -16,6 +19,7 @@ import {
 } from '@/lib/admin/form'
 import {
   guard,
+  readingMinutes,
   resolvePublishedAt,
   revalidate,
   saved,
@@ -31,10 +35,10 @@ import {
  * action would be the same forty lines with `new` instead of `findById`, and the
  * two would drift the first time a field was added to only one of them.
  *
- * The write goes through doc.save() rather than findOneAndUpdate, deliberately:
- * PostSchema computes readingMinutes in a pre('save') hook, and update queries do
- * not run document middleware. Using an update here would leave reading time
- * frozen at whatever it was when the post was created.
+ * readingMinutes used to be computed in a Mongoose pre('save') hook. Drizzle has
+ * no document middleware, so it is computed here instead, from the body on the way
+ * in. That is the right home for it anyway: word count is application policy, not
+ * data integrity, so it does not belong in a database trigger either.
  */
 export async function savePost(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const blocked = await guard()
@@ -47,10 +51,10 @@ export async function savePost(_prev: ActionState, formData: FormData): Promise<
 
   const status = text(formData, 'status')
 
-  const existing = id ? await PostModel.findById(id) : null
+  const existing = id ? await readPost(id) : null
   if (id && !existing) return { ok: false, error: 'That post no longer exists.' }
 
-  const parsed = zPost.safeParse({
+  const parsed = zPostInsert.safeParse({
     slug: text(formData, 'slug'),
     title: text(formData, 'title'),
     excerpt: text(formData, 'excerpt'),
@@ -60,14 +64,12 @@ export async function savePost(_prev: ActionState, formData: FormData): Promise<
     status,
     publishedAt: resolvePublishedAt(status, day(formData, 'publishedAt'), existing?.publishedAt),
     featuredOrder: optInt(formData, 'featuredOrder'),
-    relatedWorkRef: optText(formData, 'relatedWorkRef'),
+    relatedWorkId: optText(formData, 'relatedWorkRef'),
     canonicalUrl: optText(formData, 'canonicalUrl'),
     // Read counters are not editable. They are written by the site, and a form
     // that can set them is a form that can quietly invent numbers.
-    stats: {
-      views: existing?.stats?.views ?? 0,
-      likes: existing?.stats?.likes ?? 0,
-    },
+    views: existing?.views ?? 0,
+    likes: existing?.likes ?? 0,
     seo: parseSeo(formData),
   })
 
@@ -82,12 +84,21 @@ export async function savePost(_prev: ActionState, formData: FormData): Promise<
       '/blog'
     )
 
-    const doc = existing ?? new PostModel({})
-    Object.assign(doc, parsed.data, { previousSlugs })
-    await doc.save()
+    const database = await db()
+    const values = {
+      ...parsed.data,
+      previousSlugs,
+      readingMinutes: readingMinutes(parsed.data.body ?? ''),
+    }
+
+    if (existing) {
+      await database.update(posts).set(values).where(eq(posts.id, existing.id))
+    } else {
+      const [row] = await database.insert(posts).values(values).returning({ id: posts.id })
+      created = row!.id
+    }
 
     revalidate(TAGS.post)
-    if (!id) created = String(doc._id)
   } catch (err) {
     return writeError(err)
   }
@@ -108,7 +119,7 @@ export async function deletePost(formData: FormData): Promise<void> {
   if (blocked) throw new Error(blocked.error ?? 'Not allowed')
 
   const id = String(formData.get('id') ?? '')
-  if (id) await PostModel.deleteOne({ _id: id })
+  if (isUuid(id)) await (await db()).delete(posts).where(eq(posts.id, id))
 
   revalidate(TAGS.post)
   redirect('/admin/posts')
@@ -120,12 +131,14 @@ export async function togglePostStatus(formData: FormData): Promise<void> {
   if (blocked) throw new Error(blocked.error ?? 'Not allowed')
 
   const id = String(formData.get('id') ?? '')
-  const doc = id ? await PostModel.findById(id) : null
-  if (!doc) return
+  const existing = id ? await readPost(id) : null
+  if (!existing) return
 
-  doc.status = doc.status === 'published' ? 'draft' : 'published'
-  if (doc.status === 'published' && !doc.publishedAt) doc.publishedAt = new Date()
-  await doc.save()
+  const status = existing.status === 'published' ? 'draft' : 'published'
+  const publishedAt =
+    status === 'published' && !existing.publishedAt ? new Date() : existing.publishedAt
+
+  await (await db()).update(posts).set({ status, publishedAt }).where(eq(posts.id, existing.id))
 
   revalidate(TAGS.post)
 }
