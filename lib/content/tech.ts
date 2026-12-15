@@ -1,15 +1,13 @@
-import { TechModel, type Tech } from '@/lib/models'
+import { asc, eq, inArray, isNotNull } from 'drizzle-orm'
+import { tech, workTech, type Tech } from '@/lib/schema'
 import { TAGS, cachedQuery } from './_util'
-import { seedTech } from './_seed'
+import { seedTechRows, seedWorkRows, seedWorkTech } from './_seed-rows'
 
 export const getTech = cachedQuery(
   ['tech', 'list'],
   [TAGS.tech],
-  async (): Promise<Tech[]> => {
-    const docs = await TechModel.find().sort({ order: 1, name: 1 }).lean()
-    return docs as unknown as Tech[]
-  },
-  () => [...seedTech].sort((a, b) => a.order - b.order)
+  async (db): Promise<Tech[]> => db.select().from(tech).orderBy(asc(tech.order), asc(tech.name)),
+  () => [...seedTechRows].sort((a, b) => a.order - b.order || a.name.localeCompare(b.name))
 )
 
 /**
@@ -20,31 +18,67 @@ export const getTech = cachedQuery(
 export const getTopTech = cachedQuery(
   ['tech', 'top'],
   [TAGS.tech],
-  async (n: number = 3): Promise<Tech[]> => {
-    const docs = await TechModel.find({ rank: { $ne: null } })
-      .sort({ rank: 1 })
-      .limit(n)
-      .lean()
-
-    return docs as unknown as Tech[]
-  },
+  async (db, n: number = 3): Promise<Tech[]> =>
+    db.select().from(tech).where(isNotNull(tech.rank)).orderBy(asc(tech.rank)).limit(n),
   (n: number = 3) =>
-    seedTech.filter((t) => t.rank !== null).sort((a, b) => a.rank! - b.rank!).slice(0, n)
+    seedTechRows
+      .filter((t) => t.rank !== null)
+      .sort((a, b) => a.rank! - b.rank!)
+      .slice(0, n)
 )
 
-/** Resolve the refs stored on work and experience into real records. */
+/**
+ * The tech attached to one work item, in the order the admin set.
+ *
+ * ORDER BY position, in SQL. The Mongo version stored `techRefs: ObjectId[]`,
+ * queried them with `$in`, got them back in index order rather than argument
+ * order, and rebuilt the intended order in JavaScript with a Map. It also had to
+ * drop refs that resolved to nothing, because deleting a tech document left the
+ * id behind on every work document that referenced it.
+ *
+ * ON DELETE CASCADE on work_tech removes the association along with the row, so
+ * there is no such thing as a ref that resolves to nothing any more. Both the
+ * re-sort and the filter are deleted, not ported.
+ */
+export const getTechForWork = cachedQuery(
+  ['tech', 'forWork'],
+  [TAGS.tech, TAGS.work],
+  async (db, workId: string): Promise<Tech[]> => {
+    const rows = await db
+      .select({ tech })
+      .from(workTech)
+      .innerJoin(tech, eq(tech.id, workTech.techId))
+      .where(eq(workTech.workId, workId))
+      .orderBy(asc(workTech.position))
+
+    return rows.map((r) => r.tech)
+  },
+  (workId: string) => {
+    const slug = seedWorkRows.find((w) => w.id === workId)?.slug
+    return byId(slug ? (seedWorkTech.get(slug) ?? []) : [])
+  }
+)
+
+/**
+ * Resolve a list of tech ids into records, preserving the order given.
+ *
+ * Kept for the themes, which receive ids on a work item and ask for the records.
+ * Ordering is done here rather than in SQL because the argument order is the
+ * editorial order and `IN (...)` does not promise it.
+ */
 export const getTechByIds = cachedQuery(
   ['tech', 'byIds'],
   [TAGS.tech],
-  async (ids: string[]): Promise<Tech[]> => {
+  async (db, ids: string[]): Promise<Tech[]> => {
     if (ids.length === 0) return []
-    const docs = await TechModel.find({ _id: { $in: ids } }).lean()
-
-    // Preserve the order the refs were stored in: Mongo returns $in results in
-    // index order, not argument order, and the order on a work item is editorial.
-    const byId = new Map(docs.map((d) => [String((d as { _id: unknown })._id), d]))
-    return ids.map((id) => byId.get(id)).filter(Boolean) as unknown as Tech[]
+    const rows = await db.select().from(tech).where(inArray(tech.id, ids))
+    const found = new Map(rows.map((r) => [r.id, r]))
+    return ids.map((id) => found.get(id)).filter((r): r is Tech => Boolean(r))
   },
-  (ids: string[]) =>
-    ids.map((id) => seedTech.find((t) => `tech_${t.slug}` === id)).filter(Boolean) as Tech[]
+  (ids: string[]) => byId(ids)
 )
+
+function byId(ids: string[]): Tech[] {
+  const found = new Map(seedTechRows.map((t) => [t.id, t]))
+  return ids.map((id) => found.get(id)).filter((t): t is Tech => Boolean(t))
+}

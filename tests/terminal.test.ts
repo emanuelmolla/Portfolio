@@ -35,7 +35,7 @@ import {
   seedPosts,
   seedExperience,
 } from '../lib/content/_seed'
-import { zPage } from '../lib/models/page'
+import { validPage } from './_fixtures'
 import {
   appendOutput,
   clearSession,
@@ -122,12 +122,11 @@ test('completion uses real files, directories and command names', () => {
   assert.deepEqual(complete('cat $(id)', '/', files), [])
 })
 test('direct full route views expose content in server HTML', () => {
-  const page = zPage.parse({
+  const page = validPage({
     slug: 'uses',
-    seo: {},
     title: 'Tools in use',
     body: 'Visible custom page text',
-    sections: [{ heading: 'Editor', body: 'Visible section' }],
+    sections: [{ heading: 'Editor', body: 'Visible section', order: 0 }],
   })
   const cases = [
     [

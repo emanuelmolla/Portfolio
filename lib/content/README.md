@@ -8,13 +8,20 @@ nowhere else in the data stack. Freeze this interface before writing any theme.
 ```
 themes/*      →  imports lib/content. Nothing else.
 app/*         →  thin: resolves theme, renders it.
-lib/content/* →  imports lib/models. NEVER imports themes.
-lib/models/*  →  imports lib/db.
-lib/db.ts     →  infrastructure.
+lib/content/* →  imports lib/schema and lib/db. NEVER imports themes.
+lib/schema/*  →  the tables, and the validators generated from them. No I/O.
+lib/db.ts     →  infrastructure: one cached pg pool.
 ```
 
 Arrows never point up. `lib/content` not importing from `themes/` is the whole
 architecture; everything else follows from it.
+
+`lib/schema` sits where `lib/models` used to, with one difference that is the
+whole point of the Postgres migration: a field is declared once. The tables are
+declarations, the TypeScript types are inferred from them, and the zod
+validators are generated from the same declarations by `drizzle-zod`. Under
+Mongoose every field was written twice, once to persist and once to validate,
+and the two drifted.
 
 ## The rule that keeps this from rotting
 

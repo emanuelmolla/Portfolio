@@ -2,9 +2,8 @@
 
 import { createHash } from 'node:crypto'
 import { headers } from 'next/headers'
-import { connectDB } from '@/lib/db'
-import { MessageModel, zMessageInput } from '@/lib/models/message'
-import { hasDatabase } from '@/lib/content/_util'
+import { db, hasDatabase } from '@/lib/db'
+import { messages, zMessageInput } from '@/lib/schema'
 import { sendContactNotification } from '@/lib/email'
 
 export interface ContactState {
@@ -55,21 +54,24 @@ export async function submitMessage(
   const sourcePage = head.get('referer') ?? null
 
   try {
-    await connectDB()
-    const created = await MessageModel.create({
-      name: parsed.data.name,
-      email: parsed.data.email,
-      message: parsed.data.message,
-      contactConsent: parsed.data.contactConsent,
-      sourcePage,
-      referrer: sourcePage,
-      meta: {
+    const [created] = await (await db())
+      .insert(messages)
+      .values({
+        name: parsed.data.name,
+        email: parsed.data.email,
+        message: parsed.data.message,
+        contactConsent: parsed.data.contactConsent,
+        sourcePage,
+        referrer: sourcePage,
+        // Was meta.{userAgent,country}. Two scalars, nested for no reason.
         userAgent: head.get('user-agent') ?? null,
         country: head.get('x-vercel-ip-country') ?? null,
-      },
-      // Hashed, never stored raw. Enough to spot a flood, useless as personal data.
-      ipHash: hashIp(head.get('x-forwarded-for')),
-    })
+        // Hashed, never stored raw. Enough to spot a flood, useless as personal data.
+        ipHash: hashIp(head.get('x-forwarded-for')),
+      })
+      .returning({ id: messages.id })
+
+    if (!created) throw new Error('insert returned no row')
 
     /**
      * Notify by email, and never let that failure reach the visitor.
@@ -84,7 +86,7 @@ export async function submitMessage(
      * "Send it in the background" does not exist on this runtime.
      */
     const notified = await sendContactNotification({
-      id: String(created._id),
+      id: created.id,
       name: parsed.data.name,
       email: parsed.data.email,
       message: parsed.data.message,
