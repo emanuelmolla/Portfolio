@@ -17,7 +17,7 @@ export async function saveThemeSettings(
     return {
       ok: false,
       error:
-        'Saving theme settings requires MongoDB. Configure MONGODB_URI first.',
+        'Saving theme settings requires a database. Configure DATABASE_URL first.',
     }
   let enabled: string[]
   try {

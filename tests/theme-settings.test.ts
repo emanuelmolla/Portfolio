@@ -25,7 +25,7 @@ test('disabled cookies and public selections fall back to Minimal', () => {
   assert.equal(resolveEnabledTheme('chess', enabled), 'chess')
   assert.equal(resolveEnabledTheme('terminal', validateEnabledThemes(['clean', 'terminal'], registered)), 'terminal')
 })
-test('saving without MongoDB fails explicitly', () => {
-  assert.throws(() => requireThemeDatabase(false), /requires MongoDB/)
+test('saving without a database fails explicitly', () => {
+  assert.throws(() => requireThemeDatabase(false), /requires a database/)
   assert.doesNotThrow(() => requireThemeDatabase(true))
 })

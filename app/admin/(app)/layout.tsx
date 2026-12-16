@@ -82,7 +82,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
             <p className="mt-2">
               The site is running off the seed content in{' '}
               <code className="a-mono">lib/content/_seed.ts</code>. Every list here is empty and
-              nothing can be saved until <code className="a-mono">MONGODB_URI</code> is set in{' '}
+              nothing can be saved until <code className="a-mono">DATABASE_URL</code> is set in{' '}
               <code className="a-mono">.env.local</code>. After that, run{' '}
               <code className="a-mono">npm run seed</code> to write the current content into it.
             </p>

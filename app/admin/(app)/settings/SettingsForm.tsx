@@ -35,7 +35,7 @@ export function SettingsForm({
       </fieldset>
       {!canSave && (
         <p role="status" className="a-hint">
-          Saving theme settings requires MongoDB. Configure MONGODB_URI first.
+          Saving theme settings requires a database. Configure DATABASE_URL first.
           Minimal, Clubroom and Desktop are enabled by default; Terminal is
           disabled.
         </p>

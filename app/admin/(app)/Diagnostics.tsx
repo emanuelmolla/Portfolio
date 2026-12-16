@@ -25,7 +25,7 @@ export async function Diagnostics() {
       ok: hasDatabase(),
       detail: hasDatabase()
         ? 'Connected. The site reads from Mongo.'
-        : 'No MONGODB_URI. The site is serving seed content and nothing can be saved.',
+        : 'No DATABASE_URL. The site is serving seed content and nothing can be saved.',
     },
     {
       label: 'Sign-in',

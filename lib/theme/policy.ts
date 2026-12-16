@@ -34,6 +34,6 @@ export function resolveEnabledTheme(
 export function requireThemeDatabase(available: boolean): void {
   if (!available)
     throw new Error(
-      'Saving theme settings requires MongoDB. Configure MONGODB_URI first.'
+      'Saving theme settings requires a database. Configure DATABASE_URL first.'
     )
 }

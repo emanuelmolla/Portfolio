@@ -10,7 +10,7 @@ import type { Experience, Page, Post, Profile, Tech, Work } from '@/lib/models'
  *
  * Two uses, one source:
  *   1. `npm run seed` writes these into MongoDB.
- *   2. When MONGODB_URI is unset, lib/content serves them directly so the site
+ *   2. When DATABASE_URL is unset, lib/content serves them directly so the site
  *      runs with no database configured.
  *
  * Nothing here is invented. Where a real value is unknown it is left null or
