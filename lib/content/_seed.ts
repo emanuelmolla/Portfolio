@@ -230,7 +230,15 @@ export const seedProfile: Profile = {
     { name: 'Chess', note: 'The constant one.', url: null },
     { name: 'Cycling', note: 'Recently started.', url: null },
   ],
-  knowsAbout: ['Backend development', 'REST APIs', 'Node.js', 'MongoDB', 'Systems design'],
+  knowsAbout: [
+    'Backend development',
+    'REST APIs',
+    'Node.js',
+    'TypeScript',
+    'PostgreSQL',
+    'MongoDB',
+    'Systems design',
+  ],
   knowsLanguage: ['en', 'am'],
   inLanguage: 'en',
   seo: {

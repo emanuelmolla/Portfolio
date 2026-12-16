@@ -39,6 +39,14 @@ export function websiteJsonLd(profile: Profile | null) {
     name: profile?.name ?? 'Emanuel Molla',
     alternateName: profile?.alternateName ?? undefined,
     inLanguage: profile?.inLanguage ?? 'en',
+    /**
+     * Ties the site to the person by @id rather than repeating the Person
+     * inline. Without this the two nodes are unrelated, and for a personal site
+     * the whole point of the markup is telling a search engine that this domain
+     * IS this human, so a query for the name can resolve to it.
+     */
+    about: { '@id': `${BASE}/#person` },
+    publisher: { '@id': `${BASE}/#person` },
   }
 }
 

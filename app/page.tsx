@@ -1,5 +1,7 @@
 import { getExperience, getPosts, getProfile, getWork } from '@/lib/content'
 import { ThemedPage, resolveHome } from '@/components/ThemedPage'
+import { personJsonLd } from '@/lib/jsonld'
+import { JsonLd } from '@/components/JsonLd'
 
 /** Regenerate hourly as a floor; admin saves revalidate by tag immediately. */
 export const revalidate = 3600
@@ -18,6 +20,11 @@ export default async function HomePage() {
 
   return (
     <ThemedPage path="/">
+      {/* The Person node lives here as well as on /about. The home page is what
+          a search for the name actually lands on, and leaving the entity only on
+          a subpage means the ranking URL carries no identity markup. Same @id,
+          so this is one entity described twice, not two people. */}
+      <JsonLd data={personJsonLd(profile)} />
       <Home profile={profile} work={work} posts={posts} experience={experience} />
     </ThemedPage>
   )
