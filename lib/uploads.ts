@@ -195,13 +195,18 @@ export async function imageSize(
 
 let client: S3Client | null = null
 
+/** For scripts that load credentials after this module was first imported. */
+export function resetR2Client(): void {
+  client = null
+}
+
 /**
  * One client per process, like the database pool and for the same reason: a
  * serverless instance handles many invocations and rebuilding the signer on each
  * one is waste. R2 ignores the region but the SDK requires one, and `auto` is
  * what Cloudflare documents.
  */
-function r2(): S3Client {
+export function r2(): S3Client {
   client ??= new S3Client({
     region: 'auto',
     /**
