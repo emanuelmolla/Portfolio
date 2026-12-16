@@ -311,22 +311,46 @@ async function pushEnv(): Promise<void> {
   requireAll(env, REQUIRED)
 
   const keys = [...REQUIRED, ...OPTIONAL].filter((k) => env[k])
-  console.log(`\n  Pushing ${keys.length} variables to Vercel (production)\n`)
+
+  /**
+   * Stored as Secrets rather than Config, so they cannot be read back out of
+   * the dashboard. Only the genuinely secret ones: the rest stay readable so
+   * a misconfiguration can be diagnosed by looking.
+   */
+  const SECRET = new Set([
+    'DATABASE_URL',
+    'R2_SECRET_ACCESS_KEY',
+    'AUTH_SECRET',
+    'AUTH_GOOGLE_SECRET',
+    'RESEND_API_KEY',
+  ])
+
+  // Preview too: a preview deployment with no variables cannot be used to
+  // rehearse the real thing, which is the entire reason to make one.
+  const targets = ['production', 'preview']
+
+  console.log(`\n  Pushing ${keys.length} variables to ${targets.join(' and ')}\n`)
 
   for (const key of keys) {
-    // Remove first so re-running updates rather than erroring on a duplicate.
-    spawnSync('npx', ['vercel', 'env', 'rm', key, 'production', '--yes'], { stdio: 'ignore' })
-    const result = spawnSync('npx', ['vercel', 'env', 'add', key, 'production'], {
-      input: env[key],
-      stdio: ['pipe', 'ignore', 'pipe'],
-      encoding: 'utf8',
+    const results = targets.map((target) => {
+      const args = ['vercel', 'env', 'add', key, '--environment', target, '--force']
+      if (SECRET.has(key)) args.push('--sensitive')
+      return spawnSync('npx', args, {
+        input: env[key],
+        stdio: ['pipe', 'ignore', 'pipe'],
+        encoding: 'utf8',
+      })
     })
-    const ok = result.status === 0
-    console.log(`  ${(ok ? 'ok' : 'FAILED').padEnd(8)} ${key}`)
-    if (!ok && result.stderr) console.log(`           ${result.stderr.trim().split('\n')[0]}`)
+    const ok = results.every((r) => r.status === 0)
+    const note = SECRET.has(key) ? 'secret' : 'config'
+    console.log(`  ${(ok ? 'ok' : 'FAILED').padEnd(8)} ${key.padEnd(22)} ${note}`)
+    if (!ok) {
+      const err = results.find((r) => r.status !== 0)?.stderr
+      if (err) console.log(`           ${err.trim().split('\n')[0]}`)
+    }
   }
 
-  console.log('\n  done. Deploy with: npx vercel --prod\n')
+  console.log('\n  done. Rehearse with: npx vercel deploy\n')
 }
 
 /* ------------------------------------------------------------------ main --- */

@@ -1,0 +1,11 @@
+# Explicit, rather than relying on the .gitignore fallback: a deploy uploads the
+# working directory, and .env.prod holds production credentials that must never
+# end up in a build context.
+.env
+.env.*
+!.env.example
+!.env.prod.example
+.local/
+node_modules
+.next
+tests
