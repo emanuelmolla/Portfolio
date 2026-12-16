@@ -43,6 +43,7 @@ const REQUIRED = [
   'ADMIN_EMAILS',
   'AUTH_GOOGLE_ID',
   'AUTH_GOOGLE_SECRET',
+  'REVALIDATE_SECRET',
 ] as const
 
 const OPTIONAL = ['RESEND_API_KEY', 'CONTACT_FROM_EMAIL', 'CONTACT_TO_EMAIL'] as const
@@ -203,7 +204,40 @@ async function seed(force: boolean): Promise<void> {
 
   console.log(`\n  Seeding ${describeDatabase(env.DATABASE_URL)}`)
   runScript('scripts/seed.ts', env)
+  await purgeCache(env)
   console.log('  done\n')
+}
+
+/**
+ * The seeder writes straight to Postgres, so the running app keeps serving the
+ * content it cached before. Vercel's Data Cache survives redeploys, so this is
+ * not self-healing: without this call the live site stays stale indefinitely.
+ */
+async function purgeCache(env: Record<string, string>): Promise<void> {
+  const secret = env.REVALIDATE_SECRET
+  const site = env.SITE_URL || 'https://www.emanuelmolla.dev'
+
+  if (!secret) {
+    console.log('  no REVALIDATE_SECRET, skipping cache purge: the live site may stay stale')
+    return
+  }
+
+  try {
+    const response = await fetch(`${site}/api/revalidate`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${secret}`, 'content-type': 'application/json' },
+      body: '{}',
+      signal: AbortSignal.timeout(20_000),
+    })
+    const detail = (await response.json().catch(() => null)) as { purged?: string[] } | null
+    console.log(
+      response.ok
+        ? `  cache purged: ${detail?.purged?.join(', ') ?? 'all tags'}`
+        : `  cache purge failed (${response.status}); the live site may stay stale`
+    )
+  } catch (err) {
+    console.log(`  cache purge failed: ${err instanceof Error ? err.message : String(err)}`)
+  }
 }
 
 /* ---------------------------------------------------------------- assets --- */
@@ -323,6 +357,7 @@ async function pushEnv(): Promise<void> {
     'AUTH_SECRET',
     'AUTH_GOOGLE_SECRET',
     'RESEND_API_KEY',
+    'REVALIDATE_SECRET',
   ])
 
   // Preview too: a preview deployment with no variables cannot be used to
