@@ -233,9 +233,14 @@ async function assets(): Promise<void> {
   const seedPath = path.join(process.cwd(), 'lib', 'content', '_seed.ts')
   let source = await readFile(seedPath, 'utf8')
 
-  const localRefs = [...new Set([...source.matchAll(/'(\/shots\/[^']+)'/g)].map((m) => m[1]))]
+  // Both quote styles: the v1 blog covers were imported with double quotes.
+  const localRefs = [
+    ...new Set([...source.matchAll(/["'](\/shots\/[^"']+)["']/g)].map((m) => m[1])),
+  ]
   const remoteRefs = [
-    ...new Set([...source.matchAll(/'(https:\/\/res\.cloudinary\.com\/[^']+)'/g)].map((m) => m[1])),
+    ...new Set(
+      [...source.matchAll(/["'](https:\/\/res\.cloudinary\.com\/[^"']+)["']/g)].map((m) => m[1])
+    ),
   ]
 
   console.log(
@@ -245,6 +250,11 @@ async function assets(): Promise<void> {
   const mapping = new Map<string, string>()
 
   for (const ref of [...localRefs, ...remoteRefs]) {
+    // Already migrated. Re-running must not mint a second copy under a new key.
+    if (ref.startsWith(process.env.R2_PUBLIC_BASE_URL as string)) {
+      console.log(`  skip  ${ref.split('/').pop()} (already on the bucket)`)
+      continue
+    }
     const isLocal = ref.startsWith('/')
     const bytes = isLocal
       ? new Uint8Array(await readFile(path.join(process.cwd(), 'public', ref)))
@@ -278,6 +288,7 @@ async function assets(): Promise<void> {
 
   for (const [from, to] of mapping) {
     source = source.split(`'${from}'`).join(`'${to}'`)
+    source = source.split(`"${from}"`).join(`'${to}'`)
   }
   await writeFile(seedPath, source)
 

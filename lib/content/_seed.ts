@@ -294,7 +294,7 @@ export const seedWork: Work[] = [
     tags: ['client-work', 'production'],
     links: [{ kind: 'live', label: 'vivid.africa', url: 'https://vivid.africa' }],
     coverImage: {
-      url: '/shots/vivid-africa/home.webp',
+      url: 'https://cdn.emanuelmolla.dev/portfolio/897a8414-2bda-4d7a-8126-871294204402-home.webp',
       alt: 'The Vivid Africa home page, with the heading Expert-led African journeys over a leopard.',
       width: 1440,
       height: 900,
@@ -304,7 +304,7 @@ export const seedWork: Work[] = [
     },
     gallery: [
       {
-        url: '/shots/vivid-africa/tours.webp',
+        url: 'https://cdn.emanuelmolla.dev/portfolio/fa4b6cce-d6df-414b-9081-ad777dfdee2d-tours.webp',
         alt: 'The tours listing with filters for wildlife safaris, cultural journeys, short tours and city tours.',
         width: 1440,
         height: 900,
@@ -313,7 +313,7 @@ export const seedWork: Work[] = [
         caption: 'Tours, filtered by type. Each card is content the owner edits.',
       },
       {
-        url: '/shots/vivid-africa/destinations.webp',
+        url: 'https://cdn.emanuelmolla.dev/portfolio/fc7cef3c-5755-432f-9133-61ab89231a36-destinations.webp',
         alt: 'Destinations grouped by region, starting with East Africa.',
         width: 1440,
         height: 900,
@@ -380,7 +380,7 @@ export const seedWork: Work[] = [
     tags: ['side-project'],
     links: [{ kind: 'live', label: 'kst.molla.dev', url: 'https://kst.molla.dev' }],
     coverImage: {
-      url: '/shots/kiyas-study-tool/landing.webp',
+      url: 'https://cdn.emanuelmolla.dev/portfolio/5dce59ef-133c-4060-a63a-87ea53ce4dbe-landing.webp',
       alt: 'The Kiya\'s Study Tool landing page in dark mode, headed \'Course notes your AI writes, organized and interactive.\'',
       width: 1440,
       height: 813,
@@ -390,7 +390,7 @@ export const seedWork: Work[] = [
     },
     gallery: [
       {
-        url: '/shots/kiyas-study-tool/course.webp',
+        url: 'https://cdn.emanuelmolla.dev/portfolio/023da52e-c192-4ea6-b718-6aec76fa0e76-course.webp',
         alt: 'The demo course Machine Learning, Visually, with tabs for chapters, extras, quizzes and flashcard decks.',
         width: 1440,
         height: 813,
@@ -399,7 +399,7 @@ export const seedWork: Work[] = [
         caption: 'The demo course is open to anyone. Chapters list their pages by kind: note, worked problem, quiz.',
       },
       {
-        url: '/shots/kiyas-study-tool/widget-overfitting.webp',
+        url: 'https://cdn.emanuelmolla.dev/portfolio/d65bd4b8-22a4-4f5b-a6ef-bfad7e29884f-widget-overfitting.webp',
         alt: 'A note on overfitting, with a sandboxed widget plotting model fit beside training and test error by polynomial degree.',
         width: 1440,
         height: 813,
@@ -408,7 +408,7 @@ export const seedWork: Work[] = [
         caption: 'Pages carry sandboxed interactive widgets, not just prose and formulas.',
       },
       {
-        url: '/shots/kiyas-study-tool/widget-roc.webp',
+        url: 'https://cdn.emanuelmolla.dev/portfolio/f9090020-f689-4db4-b182-3c1d796b5e34-widget-roc.webp',
         alt: 'A widget showing an ROC curve in dark mode.',
         width: 1440,
         height: 813,
@@ -417,7 +417,7 @@ export const seedWork: Work[] = [
         caption: 'Each widget runs in its own sandbox, so published content cannot reach the host page.',
       },
       {
-        url: '/shots/kiyas-study-tool/quiz.webp',
+        url: 'https://cdn.emanuelmolla.dev/portfolio/52fb2302-70e3-467c-b587-13b5664c4c08-quiz.webp',
         alt: 'A ten question quiz, Checkpoint: the five ideas, with an answered multiple choice question marked correct.',
         width: 1440,
         height: 813,
@@ -426,7 +426,7 @@ export const seedWork: Work[] = [
         caption: 'Quizzes are a page kind, sharing the same table and routes as notes.',
       },
       {
-        url: '/shots/kiyas-study-tool/phone-widget.webp',
+        url: 'https://cdn.emanuelmolla.dev/portfolio/a916dffb-3518-4ffa-9ab1-d1ccbe4f03d4-phone-widget.webp',
         alt: 'An interactive gradient descent widget on a phone screen.',
         width: 750,
         height: 1136,
@@ -435,7 +435,7 @@ export const seedWork: Work[] = [
         caption: 'Widgets stay usable at phone width.',
       },
       {
-        url: '/shots/kiyas-study-tool/phone-landing.webp',
+        url: 'https://cdn.emanuelmolla.dev/portfolio/340f7ee2-98cc-4400-a9e4-904b1b33be10-phone-landing.webp',
         alt: 'The landing page on a phone screen.',
         width: 750,
         height: 1136,
@@ -502,7 +502,7 @@ export const seedWork: Work[] = [
     // The repository is private, so there is no repo link. The domain is the link.
     links: [{ kind: 'live', label: 'givago.app', url: 'https://givago.app' }],
     coverImage: {
-      url: '/shots/givago/site.webp',
+      url: 'https://cdn.emanuelmolla.dev/portfolio/86446960-eaec-4bc6-be0d-650f7e3c93a3-site.webp',
       alt: 'The givago.app landing page, with the Android app shown on a phone beside the heading Find something worth trying.',
       width: 1440,
       height: 900,
@@ -512,7 +512,7 @@ export const seedWork: Work[] = [
     },
     gallery: [
       {
-        url: '/shots/givago/app-explore.webp',
+        url: 'https://cdn.emanuelmolla.dev/portfolio/ecb96f14-9181-42db-9733-3068a180a7e4-app-explore.webp',
         alt: 'The Explore tab: a scrolling feed of ideas with category chips and a filters button.',
         width: 450,
         height: 974,
@@ -521,7 +521,7 @@ export const seedWork: Work[] = [
         caption: 'Explore, reading the catalogue cached on the phone.',
       },
       {
-        url: '/shots/givago/app-experience.webp',
+        url: 'https://cdn.emanuelmolla.dev/portfolio/3238db7e-5191-4487-9858-831118154248-app-experience.webp',
         alt: 'An idea screen showing the full version, a smaller version, and numbered steps.',
         width: 450,
         height: 974,
@@ -530,7 +530,7 @@ export const seedWork: Work[] = [
         caption: 'Every idea carries a smaller version with its own steps, time and cost.',
       },
       {
-        url: '/shots/givago/app-my-year.webp',
+        url: 'https://cdn.emanuelmolla.dev/portfolio/240aed41-f7ec-49a9-98d5-7cb965bb858a-app-my-year.webp',
         alt: 'The My Year tab with Up for it and Tried tabs over a list of accepted ideas.',
         width: 450,
         height: 974,
@@ -539,7 +539,7 @@ export const seedWork: Work[] = [
         caption: 'My Year: what you are up for, and what you tried.',
       },
       {
-        url: '/shots/givago/app-reflection.webp',
+        url: 'https://cdn.emanuelmolla.dev/portfolio/fbe65236-d870-4302-bdca-0fe96323b004-app-reflection.webp',
         alt: 'A sheet asking how it went, with Did it, Tried part of it, a date and a reflection field.',
         width: 450,
         height: 974,
@@ -548,7 +548,7 @@ export const seedWork: Work[] = [
         caption: 'Marking an idea done. The reflection is optional and stays on the device.',
       },
       {
-        url: '/shots/givago/app-profile.webp',
+        url: 'https://cdn.emanuelmolla.dev/portfolio/91f3736a-fb2a-43df-ae10-42fda760ecd7-app-profile.webp',
         alt: 'The profile screen showing a guest account, totals, preferences and an erase history action.',
         width: 450,
         height: 974,
@@ -609,7 +609,7 @@ export const seedWork: Work[] = [
       { kind: 'live', label: 'Live', url: 'https://devnest.molla.dev' },
     ],
     coverImage: {
-      url: 'https://res.cloudinary.com/dbcdlkfty/image/upload/v1755926825/DevNestLanding_falgbg.png',
+      url: 'https://cdn.emanuelmolla.dev/portfolio/b78b181e-7ee4-4137-b325-89a8e3d31a55-devnestlanding-falgbg.png',
       alt: 'The DevNest landing page, with the heading Your Dev Productivity Sanctuary.',
       // Real pixel dimensions, read from the file rather than assumed.
       width: 1479,
@@ -658,7 +658,7 @@ export const seedWork: Work[] = [
       { kind: 'demo', label: 'Demo video', url: 'https://youtu.be/aUjmIdcZkuk' },
     ],
     coverImage: {
-      url: 'https://res.cloudinary.com/dbcdlkfty/image/upload/v1751948132/scholiast_fqni1l.png',
+      url: 'https://cdn.emanuelmolla.dev/portfolio/98f06976-b87d-46f7-9bea-1360ed680962-scholiast-fqni1l.png',
       alt: 'The Scholiast study dashboard showing flashcards and weekly goals.',
       // Real pixel dimensions, read from the file rather than assumed.
       width: 1826,
@@ -707,7 +707,7 @@ export const seedWork: Work[] = [
       { kind: 'repo', label: 'Repository', url: 'https://github.com/emanuelmolla/BookPinion-API' },
     ],
     coverImage: {
-      url: 'https://res.cloudinary.com/dbcdlkfty/image/upload/v1751948333/bookPinion_o5ojtv.png',
+      url: 'https://cdn.emanuelmolla.dev/portfolio/5650d5e8-bd23-492b-8b5b-0a61b0825908-bookpinion-o5ojtv.png',
       alt: 'The BookPinion API documentation page listing the review endpoints.',
       // Real pixel dimensions, read from the file rather than assumed.
       width: 1826,
@@ -757,7 +757,7 @@ export const seedWork: Work[] = [
       { kind: 'live', label: 'Live', url: 'https://emanuelmolla.dev' },
     ],
     coverImage: {
-      url: 'https://res.cloudinary.com/dbcdlkfty/image/upload/v1751948436/port_r5p04y.png',
+      url: 'https://cdn.emanuelmolla.dev/portfolio/2eef175d-4806-4de6-a96d-2bcabef24e8b-port-r5p04y.png',
       alt: 'The v1 portfolio rendered as a desktop, with app icons and a dock.',
       // Real pixel dimensions, read from the file rather than assumed.
       width: 1721,
@@ -878,7 +878,7 @@ export const seedPosts: Post[] = [
     body: "Over 6 weeks and 4 iterations, I built **DevNest**, a sprint-based project management app designed for developers. What started as a simple task manager grew into a tool with **JWT/Auth0 authentication,** Markdown notes, and **Gemini API** integration for auto-generating sprint tasks and feature goals.\n\nThis project taught me to think more like an engineer, making system design decisions, structuring a database that could scale, and balancing frontend vs backend responsibilities. Just as importantly, I learned to accept user feedback and turn it into real improvements, which made DevNest better after each iteration.\n\nA big thank-you to everyone who tested and shared feedback, you helped shape this project into something I\u2019m proud of.\n\n\ud83d\udc49 Try it live: [https://devnest.molla.dev](https://devnest.molla.dev)",
     bodyFormat: 'markdown',
     coverImage: {
-      url: "https://res.cloudinary.com/dbcdlkfty/image/upload/v1755934899/landing_hhto35.png",
+      url: 'https://cdn.emanuelmolla.dev/portfolio/101a7708-685e-4f93-bf61-311baf11d65a-landing-hhto35.png',
       alt: "DevNest: My 6-Week Journey Building a Sprint Planner",
       // Real pixel dimensions, read from the file. v1 stored a bare URL
       // with no dimensions and the migration assumed 1200x630, which none
@@ -907,7 +907,7 @@ export const seedPosts: Post[] = [
     body: "June 30th was a huge day for our team, our project *Scholiast* officially made it into the BCIT spotlight.\n\nWe were awarded **Most Innovative** and **Best Teamwork** out of all the student projects this term. Competing against some really talented teams, winning 2 out of 3 award categories was surreal.\n\nScholiast is a productivity-focused learning assistant. It transforms raw study materials into quizzes, flashcards, and structured summaries using active recall and spaced repetition. We built it from the ground up with React on the frontend and Express on the backend.\n\nPersonally, I focused heavily on the backend: designing RESTful API routes, managing database logic, and ensuring smooth communication between the client and server. It was my first time owning an entire backend module in a real group setting.\n\nWhat made this project so memorable wasn\u2019t just the tech, it was the team. Everyone pushed their limits, communicated well, and stayed committed till the last sprint. We weren\u2019t just coding, we were building something real together.\n\nScholiast taught me a lot about what it takes to work in a high-performing team, and I\u2019ll carry those lessons into every future project I touch.\n\nProject Demo: [https://youtu.be/aUjmIdcZkuk ](https://youtu.be/aUjmIdcZkuk)",
     bodyFormat: 'markdown',
     coverImage: {
-      url: "https://res.cloudinary.com/dbcdlkfty/image/upload/v1752438250/bcit-news_mc0xee.png",
+      url: 'https://cdn.emanuelmolla.dev/portfolio/24c060ab-2e42-46db-bf5f-cde450e04432-bcit-news-mc0xee.png',
       alt: "Scholiast: Winning at Innovation and Teamwork",
       // Real pixel dimensions, read from the file. v1 stored a bare URL
       // with no dimensions and the migration assumed 1200x630, which none
@@ -936,7 +936,7 @@ export const seedPosts: Post[] = [
     body: "In January 2025, I began the Computer Systems Technology program at BCIT, and it\u2019s already been a game-changer.\n\nAfter years of theory and self-taught projects, I wanted something more practical. BCIT delivered. From day one, it\u2019s been about building real projects, working in teams, and solving problems that feel like actual industry work.\n\nThe program is fast-paced and intense, but that\u2019s what I love about it. Every deadline, bug, and group project is helping me grow into the developer I want to become.\n\nWhat really stands out is how the instructors focus on why things work, not just how to use them. You\u2019re expected to think deeply and take ownership of your learning, and that\u2019s exactly what I was looking for.\n\nThis is just the beginning, but I\u2019m already confident: I\u2019m in the right place.",
     bodyFormat: 'markdown',
     coverImage: {
-      url: "https://res.cloudinary.com/dbcdlkfty/image/upload/v1752264749/bcit_blog_ywskd4.png",
+      url: 'https://cdn.emanuelmolla.dev/portfolio/b953a261-fadd-4baa-a652-41cbc404c32f-bcit-blog-ywskd4.png',
       alt: "Starting My Journey at BCIT: Where Learning Gets Real",
       // Real pixel dimensions, read from the file. v1 stored a bare URL
       // with no dimensions and the migration assumed 1200x630, which none
