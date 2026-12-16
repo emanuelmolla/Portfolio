@@ -1,8 +1,11 @@
-# The api/ folder is the archived Express service, kept in git as a reference snapshot
-# after the PortfolioAPI history was merged into this repo. It is not part of the build.
-#
-# Without this, Vercel would auto-bundle everything under a top-level /api directory as
-# Serverless Functions, which fails here: the code is CommonJS under a "type": "module"
-# root, its dependencies live in api/package.json rather than the root manifest, and
-# index.js starts a listening server instead of exporting a handler.
-api/
+# Explicit, rather than relying on the .gitignore fallback: a deploy uploads the
+# working directory, and .env.prod holds production credentials that must never
+# end up in a build context.
+.env
+.env.*
+!.env.example
+!.env.prod.example
+.local/
+node_modules
+.next
+tests
