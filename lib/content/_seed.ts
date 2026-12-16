@@ -357,7 +357,7 @@ export const seedWork: Work[] = [
       '',
       'Everything is a page, and a page is one of four kinds: a note, a worked problem, a flashcard deck, or a quiz. They share one table and one set of routes rather than four of each, so adding a kind is a discriminator and a renderer instead of a migration.',
       '',
-      'Content is published over an HTTP API with per-user keys, which means study material can be written wherever it already lives and pushed in, rather than typed into a form.',
+      'Content is published over an HTTP API with per-user keys, or through an MCP connection, which means study material can be written wherever it already lives and pushed in rather than typed into a form. In practice that means an agent writes a course straight into the app.',
     ].join('\n'),
     bodyFormat: 'markdown',
     problem:
@@ -380,22 +380,77 @@ export const seedWork: Work[] = [
     tags: ['side-project'],
     links: [{ kind: 'live', label: 'kst.molla.dev', url: 'https://kst.molla.dev' }],
     coverImage: {
-      url: '/shots/kiyas-study-tool/sign-in.webp',
-      alt: "The Kiya's Study Tool sign-in page, with a single sign in with Google button.",
+      url: '/shots/kiyas-study-tool/landing.webp',
+      alt: 'The Kiya\'s Study Tool landing page in dark mode, headed \'Course notes your AI writes, organized and interactive.\'',
       width: 1440,
-      height: 900,
+      height: 813,
       blurDataURL:
-        'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAIAAwDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDsW3cbcdeadRRQB//Z',
-      caption: 'Access is limited to allow-listed Google accounts, so this is as far as a visitor gets.',
+        'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAJABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAAAgEG/8QAGhAAAgIDAAAAAAAAAAAAAAAAAAECMRESIf/EABUBAQEAAAAAAAAAAAAAAAAAAAAB/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8Ay0ca9A7EqIyD/9k=',
+      caption: null,
     },
-    gallery: [],
+    gallery: [
+      {
+        url: '/shots/kiyas-study-tool/course.webp',
+        alt: 'The demo course Machine Learning, Visually, with tabs for chapters, extras, quizzes and flashcard decks.',
+        width: 1440,
+        height: 813,
+        blurDataURL:
+          'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAJABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAAAQAG/8QAFhABAQEAAAAAAAAAAAAAAAAAAAEx/8QAFQEBAQAAAAAAAAAAAAAAAAAAAQL/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwDV3TIrpSX/2Q==',
+        caption: 'The demo course is open to anyone. Chapters list their pages by kind: note, worked problem, quiz.',
+      },
+      {
+        url: '/shots/kiyas-study-tool/widget-overfitting.webp',
+        alt: 'A note on overfitting, with a sandboxed widget plotting model fit beside training and test error by polynomial degree.',
+        width: 1440,
+        height: 813,
+        blurDataURL:
+          'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAJABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAAAQAG/8QAFhABAQEAAAAAAAAAAAAAAAAAAAEC/8QAFQEBAQAAAAAAAAAAAAAAAAAAAQL/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwDV6hkKSX//2Q==',
+        caption: 'Pages carry sandboxed interactive widgets, not just prose and formulas.',
+      },
+      {
+        url: '/shots/kiyas-study-tool/widget-roc.webp',
+        alt: 'A widget showing an ROC curve in dark mode.',
+        width: 1440,
+        height: 813,
+        blurDataURL:
+          'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAJABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAAAQIG/8QAGBAAAwEBAAAAAAAAAAAAAAAAAAECETH/xAAVAQEBAAAAAAAAAAAAAAAAAAAAAf/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AMrC0KeDBNdIP//Z',
+        caption: 'Each widget runs in its own sandbox, so published content cannot reach the host page.',
+      },
+      {
+        url: '/shots/kiyas-study-tool/quiz.webp',
+        alt: 'A ten question quiz, Checkpoint: the five ideas, with an answered multiple choice question marked correct.',
+        width: 1440,
+        height: 813,
+        blurDataURL:
+          'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAJABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAAAQAG/8QAGBABAQADAAAAAAAAAAAAAAAAAAECESH/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AymOheKCg/9k=',
+        caption: 'Quizzes are a page kind, sharing the same table and routes as notes.',
+      },
+      {
+        url: '/shots/kiyas-study-tool/phone-widget.webp',
+        alt: 'An interactive gradient descent widget on a phone screen.',
+        width: 750,
+        height: 1136,
+        blurDataURL:
+          'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAYABADASIAAhEBAxEB/8QAGAAAAgMAAAAAAAAAAAAAAAAAAAIDBAb/xAAbEAADAAMBAQAAAAAAAAAAAAAAAQIDETEhYf/EABUBAQEAAAAAAAAAAAAAAAAAAAEC/8QAFxEBAQEBAAAAAAAAAAAAAAAAACEBEf/aAAwDAQACEQMRAD8AynR4yVC0mMsNOdojqGugbizhqpnbXgZaip+gAK7H/9k=',
+        caption: 'Widgets stay usable at phone width.',
+      },
+      {
+        url: '/shots/kiyas-study-tool/phone-landing.webp',
+        alt: 'The landing page on a phone screen.',
+        width: 750,
+        height: 1136,
+        blurDataURL:
+          'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAYABADASIAAhEBAxEB/8QAGAAAAgMAAAAAAAAAAAAAAAAAAAMBAgb/xAAbEAACAgMBAAAAAAAAAAAAAAAAEQECAxJBMf/EABUBAQEAAAAAAAAAAAAAAAAAAAEA/8QAFREBAQAAAAAAAAAAAAAAAAAAABH/2gAMAwEAAhEDEQA/AMvGJ9ItTWB0Y51bFXtwDBvZJlZh+gBB/9k=',
+        caption: null,
+      },
+    ],
     mediaRefs: [],
     relatedPostRef: null,
     details: {
       kind: 'software',
-      stack: ['Next.js', 'TypeScript', 'Neon Postgres', 'NextAuth', 'Cloudflare R2'],
+      stack: ['Next.js', 'TypeScript', 'Neon Postgres', 'NextAuth'],
       architectureNotes:
-        'Polymorphic pages: note, worked problem, flashcard and quiz share one table and one set of routes, discriminated by kind. Content is published through an HTTP API with per-user keys.',
+        'Polymorphic pages: note, worked problem, flashcard and quiz share one table and one set of routes, discriminated by kind. Content is published through an HTTP API with per-user keys or over MCP, and interactive widgets render in a sandbox so published content cannot reach the host page.',
       repoUrl: null,
       liveUrl: 'https://kst.molla.dev',
     },
