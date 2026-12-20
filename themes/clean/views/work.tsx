@@ -64,7 +64,7 @@ export function WorkIndex({
 }) {
   return (
     <section className="pt-20 pb-22">
-      <SectionLabel as="h1">{heading ?? 'Work'}</SectionLabel>
+      <SectionLabel as="h1">{heading ?? 'Projects'}</SectionLabel>
 
       {items.length === 0 ? (
         <p className="max-w-[34rem] text-[15px] text-[var(--muted)]">

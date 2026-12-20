@@ -354,7 +354,7 @@ export function WorkIndex({
     <>
       <Heading
         label="The project collection"
-        title={heading === 'Work' ? 'Work, on the table.' : heading}
+        title={heading === 'Projects' ? 'Projects, on the table.' : heading}
       >
         <p>Projects, experiments, and the decisions behind them.</p>
       </Heading>

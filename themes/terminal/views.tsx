@@ -162,9 +162,9 @@ export function Home({
         )}
       </section>
       <section>
-        <h2>Work /</h2>
+        <h2>Projects /</h2>
         <WorkList items={work} />
-        <Link href="/projects">All work</Link>
+        <Link href="/projects">All projects</Link>
       </section>
       <section>
         <h2>Writing /</h2>
@@ -258,7 +258,7 @@ export function WorkIndex(props: {
     <WorkSummary work={props.work} />
   ) : (
     <section>
-      <h1>{props.heading ?? 'Work'}</h1>
+      <h1>{props.heading ?? 'Projects'}</h1>
       <WorkList items={props.items ?? []} />
     </section>
   )
@@ -335,7 +335,7 @@ export function WorkItem({
             Next: {adjacent.next.title}
           </Link>
         )}
-        <Link href="/projects">All work</Link>
+        <Link href="/projects">All projects</Link>
       </nav>
     </article>
   )

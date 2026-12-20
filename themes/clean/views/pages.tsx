@@ -185,7 +185,7 @@ export function Home({
             href="/projects"
             className="mt-10 inline-block font-mono text-xs text-[var(--muted)] hover:text-[var(--accent)]"
           >
-            all work →
+            all projects →
           </Link>
         </section>
       )}
