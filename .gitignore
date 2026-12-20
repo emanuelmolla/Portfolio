@@ -48,3 +48,4 @@ CLAUDE.md
 
 # local-only postgres cluster
 .local/
+.claude/launch.json
