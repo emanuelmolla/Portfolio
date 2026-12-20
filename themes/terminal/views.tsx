@@ -203,10 +203,13 @@ export function About({
           <p>{tech.map((item) => item.name).join(', ')}</p>
         </section>
       )}
-      <section>
-        <h2>Experience & education</h2>
-        <Experiences items={experience} />
-      </section>
+      {/* /experience renders these same rows. One copy. */}
+      {experience.length > 0 && (
+        <section>
+          <h2>Experience & education</h2>
+          <Link href="/experience">Full experience and education</Link>
+        </section>
+      )}
       {profile.interests.length > 0 && (
         <section>
           <h2>Interests</h2>
@@ -335,7 +338,7 @@ export function WorkItem({
             Next: {adjacent.next.title}
           </Link>
         )}
-        <Link href="/projects">All projects</Link>
+        <Link href="/projects">All work</Link>
       </nav>
     </article>
   )

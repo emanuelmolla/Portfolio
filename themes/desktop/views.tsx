@@ -363,18 +363,6 @@ export function PostItem({ post }: { post: Post }) {
 
 /* ----------------------------------------------------------------- about --- */
 
-/**
- * Experience groupings for this theme.
- *
- * Deliberately duplicated rather than imported from the clean theme. The split
- * (work and co-op together, education apart) is the same editorial judgement,
- * but the labels are this theme's vocabulary, and one theme reaching into
- * another for a constant is how the two quietly become one theme again.
- */
-const GROUPS: { label: string; sections: string[] }[] = [
-  { label: 'Experience', sections: ['work', 'coop'] },
-  { label: 'Education', sections: ['education'] },
-]
 
 export function About({
   profile,
@@ -423,41 +411,19 @@ export function About({
         </div>
       </div>
 
-      {/* Grouped, for the same reason the clean theme groups: one list labelled
-          "Experience" put a degree and a student award next to a job. The
-          headings are this theme's own, lowercased to match its chrome. */}
-      {GROUPS.map(({ label, sections }) => {
-        const rows = experience.filter((e) => sections.includes(e.section))
-        if (rows.length === 0) return null
-
-        return (
-          <WindowSection key={label} label={label}>
-            <ul className="flex flex-col gap-5">
-              {rows.map((entry) => (
-                <li
-                  key={entry.slug}
-                  className="grid grid-cols-1 items-baseline gap-x-8 gap-y-1 sm:grid-cols-[minmax(0,1fr)_8rem]"
-                >
-                  <span className="font-medium">{entry.role}</span>
-                  <span className="tabular font-mono text-[11px] text-[var(--faint)] sm:text-right">
-                    {entry.current
-                      ? 'current'
-                      : formatDate(entry.endDate, 'year')}
-                  </span>
-                  <span className="text-sm text-[var(--muted)]">
-                    {entry.org}
-                  </span>
-                  {entry.summary && (
-                    <span className="max-w-[40rem] text-sm text-[var(--faint)] sm:col-start-1">
-                      {entry.summary}
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </WindowSection>
-        )
-      })}
+      {/* The entries themselves are on /experience, with their summaries and
+          highlights. Rendering a second, thinner copy here made /about and
+          /experience two views of one list; this folder links to the other. */}
+      {experience.length > 0 && (
+        <WindowSection label="Experience">
+          <Link
+            href="/experience"
+            className="font-mono text-[11px] text-[var(--muted)] hover:text-[var(--accent)]"
+          >
+            experience-and-education.md →
+          </Link>
+        </WindowSection>
+      )}
 
       {/* Listed in this theme's vocabulary: lowercased mono entries in a window
           section, not the clean theme's typographic rows. Same facts, and no

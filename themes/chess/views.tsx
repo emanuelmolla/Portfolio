@@ -619,13 +619,15 @@ export function About({
           <Tags tags={tech.map((t) => t.name)} />
         </section>
       )}
+      {/* The link was already here and the full list was here too, so this
+          section and /experience were the same page twice. The list goes, the
+          signpost stays. */}
       {experience.length > 0 && (
         <section className="chess-section" id="experience">
           <div className="chess-section-heading">
             <h2>Experience & education.</h2>
             <Link href="/experience">Full record ↗</Link>
           </div>
-          <Experiences items={experience} />
         </section>
       )}
       {profile.interests.length > 0 && (
