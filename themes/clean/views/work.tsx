@@ -21,7 +21,7 @@ import { workDateLine, workRoleLine } from '../format'
 export function WorkSummary({ work }: { work: Work }) {
   const preview = work.coverImage ?? work.gallery?.[0]
   return (
-    <Link href={`/work/${work.slug}`} className="group clean-work">
+    <Link href={`/projects/${work.slug}`} className="group clean-work">
       {preview && (
         <span className="clean-work-preview">
           <Image
@@ -189,7 +189,7 @@ export function WorkItem({
           <div>
             {adjacent?.prev && (
               <Link
-                href={`/work/${adjacent.prev.slug}`}
+                href={`/projects/${adjacent.prev.slug}`}
                 className="group block"
               >
                 <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--faint)]">
@@ -204,7 +204,7 @@ export function WorkItem({
           <div className="sm:text-right">
             {adjacent?.next && (
               <Link
-                href={`/work/${adjacent.next.slug}`}
+                href={`/projects/${adjacent.next.slug}`}
                 className="group block"
               >
                 <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--faint)]">
@@ -221,7 +221,7 @@ export function WorkItem({
 
       <div className="mt-10">
         <Link
-          href="/work"
+          href="/projects"
           className="font-mono text-xs text-[var(--muted)] hover:text-[var(--accent)]"
         >
           ← all work

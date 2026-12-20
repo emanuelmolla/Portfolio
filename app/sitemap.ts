@@ -18,7 +18,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     getPageSlugs(),
   ])
 
-  const fixed: MetadataRoute.Sitemap = ['', '/work', '/blog', '/about', '/experience', '/contact'].map(
+  const fixed: MetadataRoute.Sitemap = ['', '/projects', '/blog', '/about', '/experience', '/contact'].map(
     (path) => ({
       url: `${BASE}${path}`,
       changeFrequency: 'monthly',
@@ -28,7 +28,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     ...fixed,
-    ...work.map((slug) => ({ url: `${BASE}/work/${slug}`, priority: 0.7 })),
+    ...work.map((slug) => ({ url: `${BASE}/projects/${slug}`, priority: 0.7 })),
     ...posts.map((slug) => ({ url: `${BASE}/blog/${slug}`, priority: 0.6 })),
     ...pages.map((slug) => ({ url: `${BASE}/${slug}`, priority: 0.5 })),
   ]

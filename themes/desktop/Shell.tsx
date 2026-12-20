@@ -15,7 +15,7 @@ import { DesktopSession, DesktopWindow } from './Window'
 import { StickyNotes } from './StickyNotes'
 
 const apps = [
-  { href: '/work', label: 'Projects', icon: FolderIcon },
+  { href: '/projects', label: 'Projects', icon: FolderIcon },
   { href: '/blog', label: 'Writing', icon: DocIcon },
   { href: '/about', label: 'About', icon: PersonIcon },
   { href: '/experience', label: 'Experience', icon: FolderIcon },

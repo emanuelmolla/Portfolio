@@ -30,7 +30,8 @@ export async function ThemedPage({
   // Core kinds have dedicated routes; anything else in the nav is a Page row,
   // so adding /uses to the navigation is a CMS edit and not a deploy.
   const nav: NavLink[] = [
-    { href: '/work', label: 'work' },
+    { href: '/projects', label: 'projects' },
+    { href: '/experience', label: 'experience' },
     { href: '/blog', label: 'writing' },
     { href: '/about', label: 'about' },
     ...navPages.map((p) => ({

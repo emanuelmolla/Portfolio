@@ -44,7 +44,7 @@ export const Shell: ThemeModule['Shell'] = ({
             <span className="chess-nav-medallion" aria-hidden="true">
               <Image
                 className="chess-nav-token"
-                src={`/themes/chess/pieces/white-${({ '/work': 'rook', '/blog': 'bishop', '/about': 'knight', '/contact': 'pawn' } as Record<string, string>)[href] || 'queen'}.svg`}
+                src={`/themes/chess/pieces/white-${({ '/projects': 'rook', '/blog': 'bishop', '/about': 'knight', '/contact': 'pawn' } as Record<string, string>)[href] || 'queen'}.svg`}
                 width={28}
                 height={28}
                 alt=""

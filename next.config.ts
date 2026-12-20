@@ -3,8 +3,21 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   async redirects() {
     return [
-      { source: '/projects', destination: '/work', permanent: true },
-      { source: '/projects/:slug', destination: '/work/:slug', permanent: true },
+      /**
+       * /work existed publicly for three days in December 2026 before the
+       * rename; /projects is what v1 served for eighteen months before that,
+       * so this points the short-lived name at the one with the history.
+       */
+      { source: '/work', destination: '/projects', permanent: true },
+      { source: '/work/:slug', destination: '/projects/:slug', permanent: true },
+
+      /**
+       * v1 routes that 404'd after the rebuild. /me was the about page for
+       * eighteen months, so any link to it was dying silently.
+       */
+      { source: '/me', destination: '/about', permanent: true },
+      { source: '/tech', destination: '/about', permanent: true },
+      { source: '/terminal', destination: '/', permanent: true },
     ]
   },
   images: {

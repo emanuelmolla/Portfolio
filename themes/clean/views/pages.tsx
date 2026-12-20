@@ -182,7 +182,7 @@ export function Home({
             ))}
           </div>
           <Link
-            href="/work"
+            href="/projects"
             className="mt-10 inline-block font-mono text-xs text-[var(--muted)] hover:text-[var(--accent)]"
           >
             all work →

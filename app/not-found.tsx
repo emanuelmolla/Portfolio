@@ -24,7 +24,7 @@ export default function NotFound() {
           <Link href="/" className="text-[var(--muted)] hover:text-[var(--accent)]">
             home
           </Link>
-          <Link href="/work" className="text-[var(--muted)] hover:text-[var(--accent)]">
+          <Link href="/projects" className="text-[var(--muted)] hover:text-[var(--accent)]">
             work
           </Link>
           <Link href="/contact" className="text-[var(--muted)] hover:text-[var(--accent)]">

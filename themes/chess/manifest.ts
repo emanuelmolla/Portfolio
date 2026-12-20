@@ -17,7 +17,7 @@ const manifest: ThemeManifest = {
   routes: {
     profile: { pattern: '/about' },
     page: { pattern: '/:slug' },
-    work: { pattern: '/work/:slug', indexPattern: '/work' },
+    work: { pattern: '/projects/:slug', indexPattern: '/projects' },
     post: { pattern: '/blog/:slug', indexPattern: '/blog' },
     experience: { pattern: '/experience' },
     contact: { pattern: '/contact' },

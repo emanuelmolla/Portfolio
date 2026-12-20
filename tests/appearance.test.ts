@@ -22,7 +22,7 @@ test('appearance return paths cannot redirect to an external origin', () => {
   ])
     assert.equal(safeReturnPath(input), '/')
   assert.equal(
-    safeReturnPath('/work/devnest?view=all#details'),
-    '/work/devnest?view=all#details'
+    safeReturnPath('/projects/devnest?view=all#details'),
+    '/projects/devnest?view=all#details'
   )
 })

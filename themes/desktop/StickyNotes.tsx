@@ -145,7 +145,7 @@ export function StickyNotes({
         <strong>{siteName}</strong>
         <span>{headline}</span>
         <Link href="/about">About me.md</Link>
-        <Link href="/work">Projects</Link>
+        <Link href="/projects">Projects</Link>
       </Note>
       <Note
         id="hello"

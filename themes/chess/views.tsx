@@ -162,7 +162,7 @@ function Project({
           {item.startDate && ` / ${date(item.startDate, true)}`}
         </span>
         <Title className="chess-folio-title">
-          <Link href={`/work/${item.slug}`}>{item.title}</Link>
+          <Link href={`/projects/${item.slug}`}>{item.title}</Link>
         </Title>
         <p>{item.summary}</p>
         <Tags
@@ -170,7 +170,7 @@ function Project({
             item.details?.kind === 'software' ? item.details.stack : item.tags
           }
         />
-        <Link className="chess-read-link" href={`/work/${item.slug}`}>
+        <Link className="chess-read-link" href={`/projects/${item.slug}`}>
           Open project <span aria-hidden="true">↗</span>
         </Link>
       </div>
@@ -274,7 +274,7 @@ export function Home({
             </p>
           )}
           <div className="chess-actions">
-            <Link className="chess-button" href="/work">
+            <Link className="chess-button" href="/projects">
               Explore my work <span aria-hidden="true">↗</span>
             </Link>
             <Link className="chess-text-button" href="/about">
@@ -297,7 +297,7 @@ export function Home({
               <span className="chess-eyebrow">On the table</span>
               <h2 id="selected-work">Selected work.</h2>
             </div>
-            <Link href="/work">All projects ↗</Link>
+            <Link href="/projects">All projects ↗</Link>
           </div>
           <div className="chess-project-grid">
             {work.map((item, i) => (
@@ -401,7 +401,7 @@ export function WorkItem({
   }
   return (
     <>
-      <Link className="chess-back" href="/work">
+      <Link className="chess-back" href="/projects">
         ← All projects
       </Link>
       <article className="chess-document">
@@ -483,12 +483,12 @@ export function WorkItem({
       {(adjacent?.prev || adjacent?.next) && (
         <nav aria-label="Other projects" className="chess-adjacent">
           {adjacent.prev && (
-            <Link href={`/work/${adjacent.prev.slug}`}>
+            <Link href={`/projects/${adjacent.prev.slug}`}>
               ← {adjacent.prev.title}
             </Link>
           )}
           {adjacent.next && (
-            <Link href={`/work/${adjacent.next.slug}`}>
+            <Link href={`/projects/${adjacent.next.slug}`}>
               {adjacent.next.title} →
             </Link>
           )}

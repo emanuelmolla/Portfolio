@@ -31,14 +31,14 @@ export function fileSystem(paths: string[]): Entry[] {
   entries.set('/index.md', { path: '/index.md', href: '/', directory: false })
   for (const href of [
     '/about',
-    '/work',
+    '/projects',
     '/blog',
     '/experience',
     '/contact',
     ...paths,
   ]) {
     if (resolvePath(href) !== href || href === '/') continue
-    const directory = href === '/work' || href === '/blog'
+    const directory = href === '/projects' || href === '/blog'
     entries.set(href, { path: href, href, directory })
     if (!directory)
       entries.set(`${href}.md`, { path: `${href}.md`, href, directory: false })
@@ -46,8 +46,8 @@ export function fileSystem(paths: string[]): Entry[] {
   return [...entries.values()]
 }
 export function workingDirectory(path: string): string {
-  return path === '/work' || path.startsWith('/work/')
-    ? '/work'
+  return path === '/projects' || path.startsWith('/projects/')
+    ? '/projects'
     : path === '/blog' || path.startsWith('/blog/')
       ? '/blog'
       : '/'

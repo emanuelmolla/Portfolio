@@ -54,7 +54,7 @@ export function NewWorkForm({ techOptions }: { techOptions: TechOption[] }) {
               placeholder="Givago"
             />
 
-            <SlugField sourceId="title" basePath="/work" original={null} error={err('slug')} />
+            <SlugField sourceId="title" basePath="/projects" original={null} error={err('slug')} />
 
             <Area
               label="Summary"

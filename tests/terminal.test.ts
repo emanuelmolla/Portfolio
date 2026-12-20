@@ -62,7 +62,7 @@ test('command session survives route remounts and stays bounded', () => {
 })
 
 const files = fileSystem([
-  '/work/example',
+  '/projects/example',
   '/blog/entry',
   '/uses',
   '//evil.test',
@@ -75,20 +75,20 @@ test('terminal preserves canonical routes and declares every context', () => {
     assert.deepEqual(manifest.renders[kind], RenderContext.options)
 })
 test('commands list literal files and navigate canonical routes', () => {
-  assert.match(execute('ls', '/', files).output, /work\//)
-  assert.match(execute('ls /work', '/', files).output, /example.md/)
-  assert.equal(execute('cat example.md', '/work', files).href, '/work/example')
+  assert.match(execute('ls', '/', files).output, /projects\//)
+  assert.match(execute('ls /projects', '/', files).output, /example.md/)
+  assert.equal(execute('cat example.md', '/projects', files).href, '/projects/example')
   assert.equal(execute('cat /index.md', '/blog', files).href, '/')
   assert.equal(execute('cat /uses.md', '/', files).href, '/uses')
-  assert.equal(execute('cd ../blog', '/work', files).href, '/blog')
-  assert.equal(execute('cd', '/work', files).href, '/')
-  assert.equal(execute('pwd', '/work', files).output, '/work')
+  assert.equal(execute('cd ../blog', '/projects', files).href, '/blog')
+  assert.equal(execute('cd', '/projects', files).href, '/')
+  assert.equal(execute('pwd', '/projects', files).output, '/projects')
   assert.deepEqual(execute('clear', '/', files), { output: '', clear: true })
   assert.match(execute('help', '/', files).output, /cat <file>/)
 })
 test('paths normalize safely and unsupported shell syntax never navigates', () => {
-  assert.equal(resolvePath('../../about.md', '/work'), '/about.md')
-  assert.equal(resolvePath('~/about.md', '/work'), '/about.md')
+  assert.equal(resolvePath('../../about.md', '/projects'), '/about.md')
+  assert.equal(resolvePath('~/about.md', '/projects'), '/about.md')
   for (const command of [
     'cat $(id)',
     'cat /about.md;ls',
@@ -96,7 +96,7 @@ test('paths normalize safely and unsupported shell syntax never navigates', () =
     'cat //evil.test',
     'cat /missing',
     'rm /about',
-    'cat /work',
+    'cat /projects',
     'cd /about.md',
     'pwd extra',
     'cat a b',
@@ -107,15 +107,15 @@ test('paths normalize safely and unsupported shell syntax never navigates', () =
     assert.equal(result.href, undefined, command)
     assert.ok(result.output, command)
   }
-  assert.equal(workingDirectory('/work/example'), '/work')
+  assert.equal(workingDirectory('/projects/example'), '/projects')
   assert.equal(workingDirectory('/blog/entry'), '/blog')
-  assert.equal(workingDirectory('/workshop'), '/')
+  assert.equal(workingDirectory('/projectsomething'), '/')
 })
 test('completion uses real files, directories and command names', () => {
   assert.deepEqual(complete('pw', '/', files), ['pwd'])
-  assert.deepEqual(complete('cd /wo', '/', files), ['cd /work/'])
-  assert.deepEqual(complete('cat ex', '/work', files), ['cat example.md'])
-  assert.deepEqual(complete('cat ../blog/en', '/work', files), [
+  assert.deepEqual(complete('cd /pro', '/', files), ['cd /projects/'])
+  assert.deepEqual(complete('cat ex', '/projects', files), ['cat example.md'])
+  assert.deepEqual(complete('cat ../blog/en', '/projects', files), [
     'cat ../blog/entry.md',
   ])
   assert.deepEqual(complete('cat /missing', '/', files), [])
@@ -152,7 +152,7 @@ test('direct full route views expose content in server HTML', () => {
     ],
     [
       createElement(WorkIndex, { items: seedWork }),
-      `/work/${seedWork[0].slug}`,
+      `/projects/${seedWork[0].slug}`,
     ],
     [
       createElement(PostItem, { post: { ...seedPosts[0], coverImage: null } }),
@@ -220,7 +220,7 @@ test('initial console contains only welcome and a collapsed no-JS home fallback'
 })
 
 test('direct routes and requested home print server content inside output', () => {
-  for (const path of ['/about', '/work/example', '/blog/entry', '/uses', '/']) {
+  for (const path of ['/about', '/projects/example', '/blog/entry', '/uses', '/']) {
     const html = renderToStaticMarkup(
       createElement(
         Output,

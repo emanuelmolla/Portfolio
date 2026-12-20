@@ -29,7 +29,7 @@ export function SlugField({
   defaultValue?: string
   /** The stored slug, when editing. Omitted when creating. */
   original?: string | null
-  /** Where this slug lives: '/work', '/blog', '' for top-level pages. */
+  /** Where this slug lives: '/projects', '/blog', '' for top-level pages. */
   basePath: string
   error?: string
 }) {

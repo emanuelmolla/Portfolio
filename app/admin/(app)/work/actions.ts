@@ -190,7 +190,7 @@ export async function saveWork(_prev: ActionState, formData: FormData): Promise<
     const previousSlugs = await trackSlugChange(
       existing ? { slug: existing.slug, previousSlugs: existing.previousSlugs } : null,
       parsed.data.slug,
-      '/work'
+      '/projects'
     )
 
     const database = await db()

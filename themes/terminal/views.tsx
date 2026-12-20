@@ -164,7 +164,7 @@ export function Home({
       <section>
         <h2>Work /</h2>
         <WorkList items={work} />
-        <Link href="/work">All work</Link>
+        <Link href="/projects">All work</Link>
       </section>
       <section>
         <h2>Writing /</h2>
@@ -231,7 +231,7 @@ export function WorkSummary({ work }: { work: Work }) {
   return (
     <article className="terminal-entry">
       <h2>
-        <Link href={`/work/${work.slug}`}>{work.title}</Link>
+        <Link href={`/projects/${work.slug}`}>{work.title}</Link>
       </h2>
       <p>{work.summary}</p>
       {work.role && <p className="terminal-meta">{work.role}</p>}
@@ -326,16 +326,16 @@ export function WorkItem({
       <Screenshots images={work.gallery ?? []} slug={work.slug} />
       <nav aria-label="More work" className="terminal-links">
         {adjacent?.prev && (
-          <Link href={`/work/${adjacent.prev.slug}`}>
+          <Link href={`/projects/${adjacent.prev.slug}`}>
             Previous: {adjacent.prev.title}
           </Link>
         )}
         {adjacent?.next && (
-          <Link href={`/work/${adjacent.next.slug}`}>
+          <Link href={`/projects/${adjacent.next.slug}`}>
             Next: {adjacent.next.title}
           </Link>
         )}
-        <Link href="/work">All work</Link>
+        <Link href="/projects">All work</Link>
       </nav>
     </article>
   )

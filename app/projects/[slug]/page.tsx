@@ -39,7 +39,7 @@ export async function generateMetadata({
     robots: preview ? { index: false, follow: false } : undefined,
     title: work.seo?.title ?? work.title,
     description: work.seo?.description ?? work.summary,
-    alternates: { canonical: `/work/${work.slug}` },
+    alternates: { canonical: `/projects/${work.slug}` },
   }
 }
 
@@ -51,7 +51,7 @@ export default async function WorkItemPage({ params }: { params: Promise<{ slug:
   if (!work) {
     // No live document. The redirect table is the last chance before a 404, and
     // covers retired pages and v1 paths that have no record to hang history on.
-    const moved = await findRedirect(`/work/${slug}`)
+    const moved = await findRedirect(`/projects/${slug}`)
     if (moved) permanentRedirect(moved.to)
     notFound()
   }
@@ -60,7 +60,7 @@ export default async function WorkItemPage({ params }: { params: Promise<{ slug:
   // same page at two URLs returning 200, which splits its ranking between them.
   // Preview is exempt: bouncing mid-edit would be confusing and nothing is
   // indexing a preview anyway.
-  if (!preview && work.slug !== slug) permanentRedirect(`/work/${work.slug}`)
+  if (!preview && work.slug !== slug) permanentRedirect(`/projects/${work.slug}`)
 
   const [tech, View, profile, adjacent] = await Promise.all([
     getTechByIds(work.techRefs ?? []),
@@ -69,7 +69,7 @@ export default async function WorkItemPage({ params }: { params: Promise<{ slug:
     getAdjacentWork(work.slug),
   ])
 
-  const path = `/work/${work.slug}`
+  const path = `/projects/${work.slug}`
 
   return (
     <>

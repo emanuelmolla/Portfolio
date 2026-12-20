@@ -103,7 +103,7 @@ export function workJsonLd(work: Work, profile: Profile | null) {
     '@type': isSoftware ? 'SoftwareSourceCode' : 'CreativeWork',
     name: work.title,
     description: work.summary,
-    url: `${BASE}/work/${work.slug}`,
+    url: `${BASE}/projects/${work.slug}`,
     dateCreated: work.startDate ? new Date(work.startDate).toISOString() : undefined,
     codeRepository: repo ?? undefined,
     programmingLanguage:

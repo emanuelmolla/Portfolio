@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import {
   assertThemeModule,
@@ -152,7 +152,7 @@ test('older projects without a gallery or software details still render', () => 
 
 test('index records follow the page heading without skipping a level', () => {
   for (const element of [
-    createElement(WorkIndex, { items: seedWork, heading: 'Work' }),
+    createElement(WorkIndex, { items: seedWork, heading: 'Projects' }),
     createElement(PostIndex, { items: seedPosts, heading: 'Writing' }),
     createElement(ExperienceView, { experience: seedExperience }),
   ]) {
@@ -170,7 +170,7 @@ test('game chrome keeps content and navigation in server-rendered HTML', () => {
       null,
       createElement(GameHud, { section: 'About' }),
       createElement('h1', null, 'About Emanuel'),
-      createElement('a', { href: '/work' }, 'Work'),
+      createElement('a', { href: '/projects' }, 'Projects'),
     ),
   )
   assert.match(html, /Session clock/)
@@ -178,7 +178,7 @@ test('game chrome keeps content and navigation in server-rendered HTML', () => {
   assert.doesNotMatch(html, /Pause animations/)
   assert.match(html, /Clock and motion settings/)
   assert.match(html, /<h1>About Emanuel<\/h1>/)
-  assert.match(html, /href="\/work"/)
+  assert.match(html, /href="\/projects"/)
 })
 
 test('only the moving side runs a study dial, and completing a line stops both', () => {
@@ -273,5 +273,61 @@ test('one session ticker survives navigation and respects pause and reduced moti
     if (originalWindow)
       Object.defineProperty(globalThis, 'window', originalWindow)
     else Reflect.deleteProperty(globalThis, 'window')
+  }
+})
+
+/* ------------------------------------------------------- nav reachability --- */
+
+/**
+ * Every content kind with an index route must be linked from the shared nav.
+ *
+ * This is the test that was missing. `/experience` had a route in all four
+ * manifests and was reachable in the desktop, clubroom and terminal themes,
+ * which each build their own navigation, but the shared nav in ThemedPage
+ * never listed it. Minimal is the only theme that uses the shared nav, and
+ * Minimal is the default, so the page existed and nothing linked to it for as
+ * long as the rebuild was live.
+ *
+ * Two sources of truth, no check that they agree. Reading the nav as text
+ * rather than importing it keeps this honest: ThemedPage is a server component
+ * that pulls in the database, and a test that could not run would be worse
+ * than no test.
+ */
+test('every indexed content kind is linked from the shared nav', () => {
+  const source = readFileSync(
+    path.join(process.cwd(), 'components', 'ThemedPage.tsx'),
+    'utf8'
+  )
+
+  const navBlock = source.slice(
+    source.indexOf('const nav: NavLink[] = ['),
+    source.indexOf('const Shell = mod.Shell')
+  )
+  assert.ok(navBlock.length > 0, 'could not locate the nav list in ThemedPage')
+
+  const linked = new Set([...navBlock.matchAll(/href: '([^']+)'/g)].map((m) => m[1]))
+
+  for (const [name, manifest] of Object.entries({ clean, desktop, chess, terminal })) {
+    for (const [kind, route] of Object.entries(manifest.routes ?? {})) {
+      const { pattern, indexPattern } = route as { pattern: string; indexPattern?: string }
+
+      /**
+       * A kind's landing URL is its indexPattern when it has one, and otherwise
+       * its pattern when that takes no parameter: `experience: '/experience'`
+       * IS the index, it just never needed a separate one. Only looking at
+       * indexPattern is what let the original orphan through, because the page
+       * that went missing was exactly one of these.
+       *
+       * A pattern with a parameter and no index, like `page: '/:slug'`, is
+       * detail-only and has nothing to link to.
+       */
+      const index = indexPattern ?? (pattern.includes(':') ? undefined : pattern)
+      if (!index) continue
+      assert.ok(
+        linked.has(index),
+        `${name} routes "${kind}" at ${index}, but the shared nav never links it. ` +
+          `Add it to components/ThemedPage.tsx or drop the route.`
+      )
+    }
   }
 })

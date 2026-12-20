@@ -186,7 +186,7 @@ export function WorkIndex({ items }: { items: Work[] }) {
       <FileList
         empty="This folder is empty."
         rows={items.map((work) => ({
-          href: `/work/${work.slug}`,
+          href: `/projects/${work.slug}`,
           name: `${work.slug}.md`,
           title: work.title,
           kind: work.kind,
@@ -285,7 +285,7 @@ export function WorkItem({
           <span>
             {adjacent?.prev && (
               <Link
-                href={`/work/${adjacent.prev.slug}`}
+                href={`/projects/${adjacent.prev.slug}`}
                 className="text-[var(--muted)] hover:text-[var(--accent)]"
               >
                 ← {adjacent.prev.slug}.md
@@ -295,7 +295,7 @@ export function WorkItem({
           <span>
             {adjacent?.next && (
               <Link
-                href={`/work/${adjacent.next.slug}`}
+                href={`/projects/${adjacent.next.slug}`}
                 className="text-[var(--muted)] hover:text-[var(--accent)]"
               >
                 {adjacent.next.slug}.md →

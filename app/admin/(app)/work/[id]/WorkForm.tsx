@@ -120,9 +120,9 @@ export function WorkForm({
       aside={
         !isNew && (
           <>
-            <PreviewLink to={`/work/${values.slug}`} />
+            <PreviewLink to={`/projects/${values.slug}`} />
             {values.status === 'published' && (
-              <Link href={`/work/${values.slug}`} target="_blank" rel="noreferrer" className="a-btn">
+              <Link href={`/projects/${values.slug}`} target="_blank" rel="noreferrer" className="a-btn">
                 View live
               </Link>
             )}
@@ -146,7 +146,7 @@ export function WorkForm({
 
             <SlugField
               sourceId="title"
-              basePath="/work"
+              basePath="/projects"
               defaultValue={values.slug}
               original={values._id ? values.slug : null}
               error={err('slug')}
